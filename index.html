@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="night"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-0appmAfb7P/n4j5BziZbHCsj2KywvrgpXRMjkX6U8pU='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-5odJKnQ74+hEQEiTCN5pEBmVnO19634ptrISraKFrvk='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kartopia PH Video Studio v4 Beta</title>
@@ -312,6 +312,18 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
  #cropCanvas{max-height:min(220px,27dvh)}
  .desktop-history{margin-bottom:8px}
  @media(max-width:680px){.desktop-history{display:none}}
+[data-dirty-status]{font-weight:700;font-size:12px;margin:3px 0 5px;color:var(--muted)}
+[data-dirty-status][hidden]{display:none}
+#openProjectGuard{width:min(470px,calc(100% - 20px));padding:15px;background:#201a2b;color:#fff;border:1px solid #776088;border-radius:12px}
+[data-theme=day] #openProjectGuard{background:#fff;color:#261838}
+#openProjectGuard::backdrop{background:#170b2199}
+#openProjectGuard button{min-height:44px}
+#hashtagReviewPanel{margin:10px 0}
+#hashtagReviewPanel[hidden]{display:none}
+.hashtag-review-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--muted)}
+.hashtag-review-row input[type=text]{min-width:0;font-size:16px}
+.hashtag-review-row .chk{font-size:12px;margin:0;align-items:center}
+.hashtag-review-row a{color:inherit;text-underline-offset:3px}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -329,7 +341,7 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <button type="button" role="tab" id="workflowClips" data-workflow-tab aria-selected="false" aria-controls="clipStep" aria-label="2. Add photos and videos" tabindex="-1"><span class="full-label">2. Add photos and videos</span><span class="short-label">2 Media</span></button>
 <button type="button" role="tab" id="workflowEdit" data-workflow-tab aria-selected="false" aria-controls="studio" aria-label="3. Edit and approve" tabindex="-1"><span class="full-label">3. Edit and approve</span><span class="short-label">3 Edit</span></button>
 <button type="button" role="tab" id="workflowExport" data-workflow-tab aria-selected="false" aria-controls="publishPanel" aria-label="4. Make my video" tabindex="-1"><span class="full-label">4. Make my video</span><span class="short-label">4 Export</span></button>
-</div></nav>
+</div><p data-dirty-status role="status" hidden>Unsaved changes</p></nav>
 <div class="workflow-utilities"><button type="button" data-open-workflow="projectSetup" aria-expanded="false" aria-controls="projectSetup">Projects &amp; brand</button><button type="button" data-open-workflow="promptLibrary" aria-expanded="false" aria-controls="promptLibrary">Prompt library</button></div>
 <div id="projectSetup" data-workflow-panel tabindex="-1" hidden>
  <div class="phone-setup-actions mobile-only"><button type="button" id="phoneBackSetup">Back to steps</button></div>
@@ -343,7 +355,7 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <label for="projectChoice">Saved projects<select id="projectChoice"><option value="">No saved projects</option></select></label>
 </div>
 <div class="project-bar"><button id="loadDraft" type="button" disabled>Open project</button></div>
-<div id="draftStatus" role="status">Projects are saved in this browser.</div>
+<p data-dirty-status hidden>Unsaved changes</p><div id="draftStatus" role="status">Projects are saved in this browser.</div>
 <details id="projectBackups">
 <summary>Transfer between devices</summary>
 <p>Open the project you want to transfer, then download its editable backup. On another device, upload that file here.</p>
@@ -557,6 +569,12 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <label>Product name<input id="hashtagProduct" type="text" maxlength="80" placeholder="Uses the product from your project"></label>
 <label>Optional keyword<input id="hashtagTopic" type="text" maxlength="55" placeholder="e.g. small kitchen storage"></label>
 </div>
+<details id="hashtagReviewPanel" hidden><summary>Review or edit the five hashtags</summary>
+<p>Review a tag in platform search, then mark it checked. Checked tags are your own notes.</p>
+<div id="hashtagReviewRows"></div><p id="hashtagReviewStatus" role="status"></p>
+<button type="button" id="resetHashtags">Reset suggested tags</button>
+</details>
+<input type="hidden" id="hashtagReviewData" value="[]">
 <label for="hashtagOutput">Five hashtags for your post</label><textarea id="hashtagOutput" rows="2" readonly></textarea>
 <div class="project-bar"><button type="button" id="copyPost" class="alt" disabled>Copy post</button><button type="button" id="hashtagCopy" disabled>Copy five hashtags</button></div>
 <details><summary>Preview post text</summary><textarea id="postOutput" rows="5" readonly aria-label="Post ready to copy"></textarea></details>
@@ -567,6 +585,13 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <p id="hashtagResearch" hidden><a id="hashtagSearch" target="_blank" rel="noopener">Search this product on TikTok</a><a id="hashtagTrends" target="_blank" rel="noopener">Compare search interest in the Philippines</a><a id="hashtagTikTokTrends" href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en" target="_blank" rel="noopener">Check TikTok hashtag trends</a></p>
 </div></section>
 </main>
+<dialog id="openProjectGuard" aria-labelledby="openGuardTitle">
+<h2 id="openGuardTitle">Save your changes?</h2>
+<p>Opening another project replaces the timeline you are working on.</p>
+<div class="project-bar"><button type="button" id="guardSaveOpen">Save and open</button>
+<button type="button" id="guardDiscard">Discard changes</button><button type="button" id="guardCancel" autofocus>Cancel</button></div>
+<p id="openGuardStatus" role="status"></p>
+</dialog>
 <div id="uploadNotice" role="alertdialog" aria-modal="true" aria-labelledby="uploadNoticeTitle" tabindex="-1" hidden>
 <div><strong id="uploadNoticeTitle">UPLOADED!</strong><span id="uploadNoticeDetail"></span><small>Tap anywhere to continue</small></div>
 </div>
@@ -1056,7 +1081,7 @@ function refresh(reset){
  }));
  gate();
 }
-function gate(){const m=missing(),why=[];
+function gate(){scheduleDirtyCheck();const m=missing(),why=[];
  if(PL.err)why.push("a photo or video");
  m.forEach(x=>why.push(x));
  if(!$("#ok").checked)why.push("preview approval");
@@ -1822,7 +1847,7 @@ function syncAudioPreview(t){
   if(media.paused&&!item.starting){item.starting=true;media.play().catch(()=>{}).finally(()=>{item.starting=false})}
  }
 }
-const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","muteOriginal","mode","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic","hashtagPlatform"];
+const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","muteOriginal","mode","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic","hashtagPlatform","hashtagReviewData"];
 let activeProject=null,projectIndexRequest=0;
 function draftDb(){
  return new Promise((resolve,reject)=>{
@@ -1896,24 +1921,24 @@ async function saveProject(saveCopy){
  const buttons=[$("#saveDraft"),$("#saveProjectCopy"),$("#loadDraft")];
  buttons.forEach(button=>{button.disabled=true});
  try{
-  const snapshot=projectSnapshot();
+  const snapshot=projectSnapshot(),signature=fingerprint(snapshot,name);
   await projectTransaction(["projects","drafts"],true,tx=>{
    tx.objectStore("projects").put(info,id);
    tx.objectStore("drafts").put(snapshot,id);
   });
-  activeProject=info;$("#projectName").value=name;
+  activeProject=info;$("#projectName").value=name;savedProjectFingerprint=signature;syncProjectDirty();
   if($("#projectBrand").value&&$("#projectBrand").value!==preset)$("#projectBrand").value="";
   $("#draftStatus").textContent="Draft saved in this browser.";
- }catch(error){$("#draftStatus").textContent="Could not save the draft. "+error.message}
+  return true;
+ }catch(error){$("#draftStatus").textContent="Could not save the draft. "+error.message;return false}
  finally{
   $("#saveDraft").disabled=$("#saveProjectCopy").disabled=recording;
   await refreshProjects(id);
  }
 }
-async function reopenProject(){
- if(recording)return;
- const id=$("#projectChoice").value;
- if(!id)return;
+async function reopenProject(id){
+ if(!id||recording||projectOpening)return;
+ projectOpening=true;
  try{
   const {draft,info}=await projectTransaction(["projects","drafts"],false,tx=>{
    const draft=tx.objectStore("drafts").get(id),info=tx.objectStore("projects").get(id);
@@ -1927,9 +1952,12 @@ async function reopenProject(){
   clips.splice(0,clips.length,...draft.clips.map(restoreItem));
   audioItems.splice(0,audioItems.length,...draft.audio.map(item=>{const asset=restoreItem(item);return {...asset,preview:new Audio(asset.url)}}));
   captions.splice(0,captions.length,...draft.captions);
-  for(const [id,value] of Object.entries(draft.fields)){
-   const control=$("#"+id);if(!control||!draftFields.includes(id))continue;
-   if(control.type==="checkbox")control.checked=value;else control.value=value;
+  for(const id of draftFields){
+   const control=$("#"+id),value=draft.fields[id];
+   if(control.type==="checkbox"){control.checked=value===undefined?control.defaultChecked:value===true}
+   else if(value!==undefined)control.value=value;
+   else if(control instanceof HTMLSelectElement)control.selectedIndex=0;
+   else control.value=control.defaultValue;
   }
   $("#ideaProduct").value=draft.product||"";$("#ideaFacts").value=draft.facts||"";
   video.volume=Number($("#volume").value)/100;$("#mode").onchange({target:$("#mode")});
@@ -1941,14 +1969,87 @@ async function reopenProject(){
   $("#projectName").value=info?.name||"";
   changedClips();syncCaptions();syncAudio();
   if(clips.length)suggestForClip(clips[0]);
+  savedProjectFingerprint=fingerprint();syncProjectDirty();
   $("#draftStatus").textContent="Draft reopened.";
   syncQuickEdit();
  }catch(error){$("#draftStatus").textContent="Could not reopen the draft. "+error.message}
+ finally{projectOpening=false}
 }
 $("#projectBrand").onchange=()=>refreshProjects();
 $("#saveDraft").onclick=()=>saveProject(false);
 $("#saveProjectCopy").onclick=()=>saveProject(true);
-$("#loadDraft").onclick=reopenProject;
+$("#loadDraft").onclick=requestOpenProject;
+let savedProjectFingerprint="",dirtyCheckQueued=false,projectDirty=false,pendingProjectId="",projectOpening=false;
+const openGuard=$("#openProjectGuard"),guardStatus=$("#openGuardStatus");
+const mediaIdentity=new WeakMap();
+let mediaSequence=0;
+function fingerprint(snapshot=projectSnapshot(),name=$("#projectName").value.trim()){
+ const withMedia=({file,...settings})=>{
+  if(file&&typeof file==="object"&&!mediaIdentity.has(file))mediaIdentity.set(file,++mediaSequence);
+  return {media:file?mediaIdentity.get(file):null,...settings};
+ };
+ return JSON.stringify({...snapshot,name,clips:snapshot.clips.map(withMedia),audio:snapshot.audio.map(withMedia)});
+}
+function warnBeforeLeaving(event){
+ event.preventDefault();event.returnValue="";
+}
+function syncProjectDirty(){
+ const dirty=!!savedProjectFingerprint&&fingerprint()!==savedProjectFingerprint;
+ if(dirty!==projectDirty){
+  projectDirty=dirty;
+  if(dirty)window.addEventListener("beforeunload",warnBeforeLeaving);
+  else window.removeEventListener("beforeunload",warnBeforeLeaving);
+ }
+ for(const item of document.querySelectorAll("[data-dirty-status]"))item.hidden=!dirty;
+ return dirty;
+}
+function scheduleDirtyCheck(){
+ if(dirtyCheckQueued||!savedProjectFingerprint)return;
+ dirtyCheckQueued=true;
+ queueMicrotask(()=>{dirtyCheckQueued=false;syncProjectDirty()});
+}
+let guardSaving=false;
+function closeProjectGuard(){
+ if(guardSaving)return;
+ pendingProjectId="";openGuard.close();
+}
+async function requestOpenProject(){
+ const id=$("#projectChoice").value;
+ if(!id||recording||projectOpening||openGuard.open)return;
+ if(!syncProjectDirty()){await reopenProject(id);return}
+ pendingProjectId=id;guardStatus.textContent="";
+ openGuard.showModal();
+}
+async function continueProjectSwitch(save){
+ if(guardSaving||!pendingProjectId)return;
+ const id=pendingProjectId;
+ if(save){
+  guardSaving=true;
+  for(const button of openGuard.querySelectorAll("button"))button.disabled=true;
+  guardStatus.textContent="Saving your changes…";
+  const saved=await saveProject(false);
+  guardSaving=false;
+  for(const button of openGuard.querySelectorAll("button"))button.disabled=false;
+  if(!saved||syncProjectDirty()){
+   guardStatus.textContent=saved?"Changes were made while saving. Save again before opening.":"Could not save the current project. It is still open.";
+   return;
+  }
+ }
+ closeProjectGuard();await reopenProject(id);
+}
+$("#guardSaveOpen").onclick=()=>continueProjectSwitch(true);
+$("#guardDiscard").onclick=()=>continueProjectSwitch(false);
+$("#guardCancel").onclick=closeProjectGuard;
+openGuard.addEventListener("cancel",event=>{
+ event.preventDefault();closeProjectGuard();
+});
+document.addEventListener("input",event=>{
+ if(draftFields.includes(event.target.id)||["projectName","ideaProduct","ideaFacts"].includes(event.target.id))scheduleDirtyCheck();
+});
+document.addEventListener("change",event=>{
+ if(draftFields.includes(event.target.id))scheduleDirtyCheck();
+});
+
 const backupMagic="KARTOPIA1\n";
 const backupHeaderSize=14;
 const backupLimit=4*1024*1024;
@@ -2150,7 +2251,7 @@ $("#make").onclick=async()=>{
  if(!window.MediaRecorder||!canvas.captureStream||!AudioContextClass){exportMessage.textContent="This browser cannot export video. Try Chrome or Edge on a computer.";return}
  if(voiceRecorder?.state==="recording"){exportMessage.textContent="Stop the voice recording before exporting.";return}
  let audio,stream,frame,recorder,timer;
- const abort=new AbortController(),players=[],audioSources=[];
+ const abort=new AbortController(),players=new Set(),audioSources=[];
  const locked=[...document.querySelectorAll("section input,section button,section select")].filter(el=>!el.disabled&&el!==cancelButton);
  stopPreview();recording=true;locked.forEach(el=>{el.disabled=true});syncEditor();gate();
  cancelButton.hidden=false;cancelButton.onclick=()=>abort.abort();
@@ -2177,17 +2278,28 @@ $("#make").onclick=async()=>{
    try{return {item,buffer:await audio.decodeAudioData(await item.file.arrayBuffer())}}
    catch{throw Error("Could not decode audio layer: "+item.name)}
   })));
-  await bounded(Promise.all(clips.map(async (clip,index)=>{
-   if(clip.kind==="image"){players[index]={clip,media:await loadPhoto(clip.url)};return}
+  function releasePlayer(player){
+   if(!player)return;
+   const {media,node,gain}=player;
+   if(media instanceof HTMLVideoElement){media.pause();media.removeAttribute("src");media.load();node.disconnect();gain.disconnect()}
+   players.delete(player);
+  }
+  async function preparePlayer(index){
+   if(index>=clips.length||abort.signal.aborted)return null;
+   const clip=clips[index];
+   if(clip.kind==="image")return {clip,media:await loadPhoto(clip.url)};
    const media=document.createElement("video");media.playsInline=true;media.preload="auto";
-   const gain=audio.createGain();
-   gain.gain.value=originalGain(clip);
-   audio.createMediaElementSource(media).connect(gain).connect(destination);
-   players[index]={clip,media};
-   await loadAt(media,clip,clip.start);
-  })));
+   const gain=audio.createGain(),node=audio.createMediaElementSource(media);
+   gain.gain.value=originalGain(clip);node.connect(gain).connect(destination);
+   const player={clip,media,node,gain};players.add(player);
+   try{await loadAt(media,clip,clip.start);return player}
+   catch(error){releasePlayer(player);throw error}
+  }
+  let pending=preparePlayer(0);
+  pending.catch(()=>{});
+  let current=await bounded(pending);
   await bounded(resume);
-  render(context,0,players[0].media,false,players[0].clip);
+  render(context,0,current.media,false,current.clip);
   stream=canvas.captureStream(30);
   destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
   const mime=pickMime(),chunks=[];
@@ -2214,9 +2326,11 @@ $("#make").onclick=async()=>{
    source.connect(gain).connect(destination);audioSources.push(source);
    source.start(start,0,length);
   }
-  timer=setTimeout(()=>abort.abort("timeout"),(PL.D+25)*1000);
+  timer=setTimeout(()=>abort.abort("timeout"),(PL.D+90)*1000);
   exportMessage.textContent="Exporting. Keep this tab visible until the video is ready.";
-  for(const {clip,media} of players){
+  for(let index=0;current;index++){
+   const {clip,media}=current;
+   pending=preparePlayer(index+1);pending.catch(()=>{});
    const still=clip.kind==="image",started=performance.now();
    if(!still)await bounded(media.play());
    await bounded(Promise.race([finished.then(()=>{throw Error("Recording stopped early.")}),new Promise((resolve,reject)=>{
@@ -2231,6 +2345,7 @@ $("#make").onclick=async()=>{
     }
     draw();
    })]));
+   releasePlayer(current);current=await bounded(pending);
   }
   recorder.stop();
   await bounded(finished);
@@ -2244,7 +2359,7 @@ $("#make").onclick=async()=>{
   exportMessage.textContent=abort.signal.reason==="timeout"?"Export timed out. Try again with the tab visible.":abort.signal.aborted?"Export canceled.":error.message;
  }finally{
   clearTimeout(timer);cancelAnimationFrame(frame);
-  players.forEach(({media})=>{if(media instanceof HTMLVideoElement){media.pause();media.removeAttribute("src");media.load()}});
+  players.forEach(({media,node,gain})=>{media.pause();media.removeAttribute("src");media.load();node.disconnect();gain.disconnect()});
   audioSources.forEach(source=>{try{source.stop()}catch{}});
   if(recorder&&recorder.state!=="inactive")recorder.stop();
   stream?.getTracks().forEach(track=>track.stop());
@@ -2355,7 +2470,7 @@ function localPromptResult(entry,index,text){
  if(index===8)return {body:ctas.join("\n"),kind:"ctaBank"};
  if(index===9){
   const name=currentHashtagProduct();
-  return {body:buildPostText(name,generateProductTags(name,$("#hashtagTopic").value.trim()))};
+  return {body:buildPostText(name,reviewedHashtags(name,$("#hashtagTopic").value.trim()).map(item=>item.tag))};
  }
  if(index===13){
   const brand=context.brand||"My brand",slug=brand.toLowerCase().replace(/[^a-z0-9]/g,"")||"mybrand";
@@ -2700,8 +2815,8 @@ function generateProductTags(product,topic=""){
  const byPlatform={
   tiktok:[name+"PH",name+intent,category[1]],
   facebook:[category[1],name+"Tips",name+"PH"],
-  lazada:[name+"OnLazada",name+"LazadaPH",category[1]],
-  shopee:[name+"OnShopee",name+"ShopeePH",category[1]]
+  lazada:[category[1],category[2],name+intent],
+  shopee:[category[2],category[1],name+"PH"]
  };
  const candidates=[name,hashtagLabel(topic),category[0],...(byPlatform[platform]||byPlatform.tiktok),
   category[2],name+intent,name+"Ideas",name+"Finds",name+"Demo"];
@@ -2719,9 +2834,10 @@ function buildPostText(product,tags){
  const cta=val("cta")||"Check the product page and reviews before ordering.";
  return [opener,detail,cta,DISC+" #ad",tags.join(" ")].filter(Boolean).join("\n");
 }
-function refreshHashtags(){
+function refreshHashtags(rebuild=true){
  const product=currentHashtagProduct(),topic=$("#hashtagTopic").value.trim(),platform=currentSeoPlatform();
- const tags=generateProductTags(product,topic);
+ const items=rebuild===false?reviewedHashtags(product,topic):showHashtagReview(product,topic,platform);
+ const tags=items.map(item=>item.tag);
  $("#hashtagOutput").value=tags.join(" ");
  $("#postOutput").value=tags.length?buildPostText(product,tags):"";
  $("#copyPost").disabled=!tags.length;
@@ -2749,6 +2865,81 @@ $("#copyPost").onclick=()=>{
  refreshHashtags();
  const output=$("#postOutput");
  copyPromptText(output.value,output,$("#hashtagStatus"));
+};
+
+
+const reviewData=$("#hashtagReviewData"),reviewRows=$("#hashtagReviewRows");
+let activeHashtagReviewKey="";
+function hashtagReviewKey(product=currentHashtagProduct(),topic=$("#hashtagTopic").value.trim()){
+ return JSON.stringify([product,topic,$("#hashtagPlatform").value,recipe]);
+}
+function reviews(){
+ try{
+  const data=JSON.parse(reviewData.value||"[]");
+  return new Map(Array.isArray(data)?data.filter(item=>Array.isArray(item)&&typeof item[0]==="string"&&Array.isArray(item[1])):[]);
+ }catch{return new Map()}
+}
+function hashtagValue(text){
+ const value=String(text||"").trim().replace(/^#/,"");
+ return /^[\p{L}\p{N}_]{1,78}$/u.test(value)&&/\p{L}/u.test(value)&&value.toLowerCase()!=="ad"?"#"+value:"";
+}
+function reviewedHashtags(product,topic){
+ const defaults=generateProductTags(product,topic),saved=reviews().get(hashtagReviewKey(product,topic));
+ const used=new Set();
+ return defaults.map((suggestion,index)=>{
+  const entry=saved?.[index],tag=hashtagValue(entry?.tag);
+  const fallback=[suggestion,...defaults].find(item=>!used.has(item.toLowerCase()));
+  const accepted=tag&&!used.has(tag.toLowerCase());
+  const label=accepted?tag:fallback;
+  used.add(label.toLowerCase());
+  return {tag:label,checked:accepted&&entry.checked===true,edited:accepted&&label!==suggestion};
+ });
+}
+function saveHashtagReview(key,items){
+ const data=reviews();
+ data.delete(key);data.set(key,items.map(({tag,checked})=>({tag,checked})));
+ reviewData.value=JSON.stringify([...data].slice(-12));
+ scheduleDirtyCheck();
+}
+function showHashtagReview(product,topic,platform){
+ const items=reviewedHashtags(product,topic),key=hashtagReviewKey(product,topic);
+ activeHashtagReviewKey=key;
+ $("#hashtagReviewPanel").hidden=!items.length;
+ reviewRows.replaceChildren(...items.map((item,index)=>{
+  const row=document.createElement("div"),field=document.createElement("input"),label=document.createElement("label");
+  const checked=document.createElement("input"),lookup=document.createElement("a"),status=document.createElement("small");
+  row.className="hashtag-review-row";
+  field.type="text";field.maxLength=79;field.value=item.tag;field.setAttribute("aria-label","Hashtag "+(index+1));field.id="reviewTag"+index;
+  checked.type="checkbox";checked.checked=item.checked;label.className="chk";label.append(checked,document.createTextNode("Checked in search"));
+  lookup.textContent="Search";lookup.target="_blank";lookup.rel="noopener";
+  lookup.href=platform.search(item.tag.slice(1));
+  lookup.setAttribute("aria-label","Search for "+item.tag);
+  status.textContent=item.checked?"Checked by you":item.edited?"Edited by you":"Product-based suggestion";
+  function store(tag,verified){
+   if(activeHashtagReviewKey!==key)return;
+   items[index]={tag,checked:verified};saveHashtagReview(key,items);refreshHashtags(false);
+   field.value=tag;checked.checked=verified;lookup.href=platform.search(tag.slice(1));
+   lookup.setAttribute("aria-label","Search for "+tag);
+   status.textContent=verified?"Checked by you":tag===generateProductTags(product,topic)[index]?"Product-based suggestion":"Edited by you";
+  }
+  function editTag(){
+   const tag=hashtagValue(field.value);
+   if(!tag||items.some((other,i)=>i!==index&&other.tag.toLowerCase()===tag.toLowerCase())){
+    $("#hashtagReviewStatus").textContent="Use a unique hashtag with letters and no spaces. #ad is already added as a disclosure.";
+    field.value=items[index].tag;return;
+   }
+   $("#hashtagReviewStatus").textContent="";
+   if(tag!==items[index].tag)store(tag,false);
+  }
+  field.onchange=editTag;
+  checked.onchange=()=>store(items[index].tag,checked.checked);
+  row.append(field,lookup,status,label);return row;
+ }));
+ return items;
+}
+$("#resetHashtags").onclick=()=>{
+ const data=reviews();data.delete(activeHashtagReviewKey);reviewData.value=JSON.stringify([...data]);
+ scheduleDirtyCheck();$("#hashtagReviewStatus").textContent="Product suggestions restored.";refreshHashtags();
 };
 
 
@@ -2944,6 +3135,7 @@ function presentRecipeSuggestions(target,product){
 
 
 function updateIdeas(){
+ scheduleDirtyCheck();
  presentRecipeSuggestions($("#recipeSuggestion"),val("pname"));
  presentRecipeSuggestions($("#quickSuggestions"),val("pname"));
  const advice=[];
@@ -3063,5 +3255,5 @@ $("#quickRecipe").onchange=e=>{
 };
 $("#quickPreview").onclick=()=>{quickDialog.close();showWorkflow("studio",{focus:true})};
 $("#quickExport").onclick=()=>{quickDialog.close();showWorkflow("publishPanel",{focus:true})};
-refresh(false);syncClips();syncAudio();syncCaptions();refreshProjects();requestAnimationFrame(previewFrame);
+refresh(false);syncClips();syncAudio();syncCaptions();savedProjectFingerprint=fingerprint();syncProjectDirty();refreshProjects();requestAnimationFrame(previewFrame);
 </script></body></html>
