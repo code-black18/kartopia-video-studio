@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="night"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-VYcX/Cueo5yN8fY+Dvr29Wx1xJDBv6UNqIlGWL0zyns='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kartopia PH Video Studio v4 Beta</title>
 <script>
@@ -30,7 +32,7 @@ button:disabled{background:#ccc;color:#777;cursor:not-allowed}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .chips span{font-weight:700;align-self:center;width:78px}
 .chips button{background:var(--c2);color:var(--t2);padding:8px 12px;font-weight:600;font-size:14px;border-radius:20px}
-.f[hidden],#recipeWords[hidden],#hooks[hidden],#ideaFilename[hidden]{display:none!important}
+.f[hidden],#recipeWords[hidden],#ideaFilename[hidden]{display:none!important}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tall{aspect-ratio:9/16;max-height:62vh;background:#111;border-radius:14px;margin:10px auto;display:block;max-width:100%}
 video.tall{width:auto}
@@ -295,6 +297,9 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 #hashtagResearch{display:flex;gap:8px 14px;flex-wrap:wrap}
 #hashtagResearch[hidden]{display:none}
 #hashtagResearch a{color:inherit;text-underline-offset:3px}
+.recipe-suggestions{margin:10px 0;padding:9px 12px;border:1px solid var(--muted);border-radius:9px;font-size:14px}
+.recipe-suggestions[hidden]{display:none}
+.recipe-suggestions ul{margin:1px 0 5px;padding-left:21px}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -388,11 +393,9 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <div id="recipeStep" data-workflow-panel role="tabpanel" aria-labelledby="workflowRecipe" tabindex="-1"><section><h2><b>1</b>Recipe and words</h2><div class="grid" id="recipes"></div></section>
 
 <section id="recipeWords"><h2>Words for this recipe</h2>
-<label class="chk"><input id="recipeAutofill" type="checkbox">Autofill suggestions in empty fields</label>
-<div id="recipeSuggestion" role="status" hidden></div>
-<div class="f" data-u="pf,ba,r3,un,pp"><label>Hook (first 3 seconds)</label><input type="text" id="hook" maxlength="60" placeholder="Type your own or tap one below"></div>
-<div id="hooks"></div>
-<div class="f" data-u="pf,un"><label>Product name</label><input type="text" id="pname" maxlength="40"></div>
+<div class="f" data-u="pf,ba,r3,un,pp"><label for="pname">Product name</label><input type="text" id="pname" maxlength="40"></div>
+<aside id="recipeSuggestion" class="recipe-suggestions" aria-label="Writing suggestions" hidden></aside>
+<div class="f" data-u="pf,ba,r3,un,pp"><label>Hook (first 3 seconds)</label><input type="text" id="hook" maxlength="60" placeholder="Write your hook"></div>
 <div class="f" data-u="pf,ba,r3,pp"><label>Reason 1</label><input type="text" id="r0" maxlength="50"><label>Reason 2</label><input type="text" id="r1" maxlength="50"><label>Reason 3</label><input type="text" id="r2" maxlength="50"></div>
 <div class="f" data-u="ba"><label>"Before" words</label><input type="text" id="bef" maxlength="50"><label>"After" words</label><input type="text" id="aft" maxlength="50"></div>
 <div class="f" data-u="un"><label>What's in the box (3 items)</label><input type="text" id="b0" maxlength="40"><input type="text" id="b1" maxlength="40" style="margin-top:6px"><input type="text" id="b2" maxlength="40" style="margin-top:6px"></div>
@@ -417,7 +420,7 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <label for="ideaProduct">Product name for suggestions</label><input id="ideaProduct" type="text" maxlength="40" placeholder="e.g. Under-sink organizer">
 <div class="project-bar"><button type="button" id="ideaFilename" hidden></button></div>
 <label for="ideaFacts">Verified details, one per line</label><textarea id="ideaFacts" rows="3" placeholder="For Before / After, enter the before and after details first. For Unboxing, list what is in the box."></textarea>
-<ul id="ideaList"></ul><button type="button" id="ideaFill" disabled>Fill empty recipe fields</button>
+<ul id="ideaList"></ul>
 </section>
 <div class="workflow-next"><button type="button" data-next-workflow="studio">Next · Edit and approve</button></div>
 </div>
@@ -579,8 +582,7 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 </div>
 <div data-quick-step="1" hidden><label for="quickRecipe">Recipe</label><select id="quickRecipe"></select></div>
 <div data-quick-step="2" hidden>
-<label class="chk"><input id="quickAutofill" type="checkbox">Autofill suggestions in empty fields</label>
-<button type="button" id="quickSuggest" hidden>Apply suggestions</button>
+<aside id="quickSuggestions" class="recipe-suggestions" aria-label="Writing suggestions" hidden></aside>
 <div id="quickFields"></div>
 </div>
 <div data-quick-step="3" hidden>
@@ -737,13 +739,7 @@ un:["Unboxing","Hook, what's in the box, close-up, call to action","hook,box,clo
 pp:["Price + Proof","Hook, 3 reasons, price, star rating, call to action","hook,reasons,price,rating,cta"]};
 let recipe="pf";
 const rb=$("#recipes");
-for(const k in R){const b=document.createElement("button");b.className="rec";b.innerHTML=R[k][0]+"<small>"+R[k][1]+"</small>";b.onclick=()=>{recipe=k;refresh();if($("#recipeAutofill").checked)allowAutofill(true)};b.dataset.k=k;rb.appendChild(b)}
-const HK={Home:["Desk too hot by 2 PM?","I didn't know I needed this until now","Stop wasting space on [THING]"],
-Kitchen:["Cooking [DISH] just got easier","The kitchen tool I use every day","Small kitchen? Watch this"],
-Beauty:["My 2-minute [ROUTINE] routine","Before vs after: [RESULT]","Is this worth it? Honest review"],
-Gadgets:["This tiny gadget fixes [PROBLEM]","3 reasons I kept this [PRODUCT]","Phone dying by noon?"],
-Fashion:["One [ITEM], 3 ways to wear it","The [ITEM] that goes with everything","Under [PRICE] and it looks like this"]};
-for(const g in HK){const d=document.createElement("div");d.className="chips";d.innerHTML="<span>"+g+"</span>";HK[g].forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{const i=$("#hook");i.value=t;i.focus();const m=t.search(/\[/);if(m>=0)i.setSelectionRange(m,t.indexOf("]")+1);refresh(true)};d.appendChild(b)});$("#hooks").appendChild(d)}
+for(const k in R){const b=document.createElement("button");b.className="rec";const detail=document.createElement("small");detail.textContent=R[k][1];b.append(document.createTextNode(R[k][0]),detail);b.onclick=()=>{recipe=k;refresh()};b.dataset.k=k;rb.appendChild(b)}
 
 /* video */
 const video=$("#pv");
@@ -955,7 +951,6 @@ async function importClips(e){
    clipIndex=first;$("#pre").src=clips[first].url;changedClips();suggestForClip(clips[first]);
   }
   $("#vmsg").textContent=errors.join(" ")||"Media is ready. Photos start at 3 seconds. Adjust the duration in Clip.";
- if($("#recipeAutofill").checked)allowAutofill(true);
  if(quickDialog.open){syncQuickEdit();$("#quickStatus").textContent=errors.join(" ")}
  if(clips.length>first)notifyUploaded(clips.length-first);
  }finally{e.target.disabled=recording}
@@ -1081,9 +1076,9 @@ function refresh(reset){
   field.hidden=!field.dataset.u.split(",").includes(recipe);
   for(const input of field.querySelectorAll("input"))input.disabled=field.hidden||recording;
  });
- $("#recipeWords").hidden=recipe==="free";$("#freeWords").hidden=recipe!=="free";$("#hooks").hidden=recipe==="free";
+ $("#recipeWords").hidden=recipe==="free";$("#freeWords").hidden=recipe!=="free";
  updateIdeas();
- const tl=$("#tl");tl.innerHTML="";
+ const tl=$("#tl");tl.replaceChildren();
  if(PL.segs){
   PL.segs.forEach(seg=>{
    const item=document.createElement("div");
@@ -1098,7 +1093,10 @@ function refresh(reset){
   const mk=document.createElement("i");mk.id="mk";tl.appendChild(mk);
  }
  syncEditor();syncPhoneTimeline();
- $("#pmsg").innerHTML=PL.err?'<div class="msg err">'+PL.err+"</div>":PL.notes.map(n=>'<div class="msg">'+n+"</div>").join("");
+ $("#pmsg").replaceChildren(...(PL.err?[PL.err]:PL.notes).map(message=>{
+  const notice=document.createElement("div");notice.className=PL.err?"msg err":"msg";
+  notice.textContent=message;return notice;
+ }));
  gate();
 }
 function gate(){const m=missing(),why=[];
@@ -1864,7 +1862,7 @@ function syncAudioPreview(t){
   if(media.paused&&!item.starting){item.starting=true;media.play().catch(()=>{}).finally(()=>{item.starting=false})}
  }
 }
-const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","guides","mode","recipeAutofill","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic"];
+const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","guides","mode","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic"];
 let activeProject=null,projectIndexRequest=0;
 function draftDb(){
  return new Promise((resolve,reject)=>{
@@ -1970,7 +1968,8 @@ async function reopenProject(){
   audioItems.splice(0,audioItems.length,...draft.audio.map(item=>{const asset=restoreItem(item);return {...asset,preview:new Audio(asset.url)}}));
   captions.splice(0,captions.length,...draft.captions);
   for(const [id,value] of Object.entries(draft.fields)){
-   const control=$("#"+id);if(control.type==="checkbox")control.checked=value;else control.value=value;
+   const control=$("#"+id);if(!control||!draftFields.includes(id))continue;
+   if(control.type==="checkbox")control.checked=value;else control.value=value;
   }
   $("#ideaProduct").value=draft.product||"";$("#ideaFacts").value=draft.facts||"";
   video.volume=Number($("#volume").value)/100;$("#mode").onchange({target:$("#mode")});
@@ -2732,7 +2731,7 @@ function generateProductTags(product,topic=""){
   name+"Finds",name+"Ideas",name+"Demo"];
  const seen=new Set();
  return candidates.flatMap(value=>{
-  const tag=value.slice(0,78),key=tag.toLowerCase();
+  const tag=(value||"").slice(0,78),key=tag.toLowerCase();
   if(!tag||seen.has(key))return [];
   seen.add(key);return ["#"+tag];
  }).slice(0,5);
@@ -2754,19 +2753,62 @@ $("#hashtagCopy").onclick=()=>copyPromptText($("#hashtagOutput").value,$("#hasht
 
 
 showWorkflow("recipeStep",{scroll:false});syncPhoneMode();syncPhoneBrand();
-const ideas=$("#clipIdeas"),ideaList=$("#ideaList"),ideaFill=$("#ideaFill");
-let clipAnalysis=null,analysisTicket=0,ideaFields={};
+const ideaList=$("#ideaList");
+let clipAnalysis=null,analysisTicket=0;
 function filenameProduct(name){
  const stem=name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").replace(/\b(?:clip|video|demo|review|final|export|edit|take|draft|v\d+)\b/gi," ").replace(/\s+/g," ").trim();
  return stem.length>=4&&stem.length<=40&&/[a-z].*[a-z]/i.test(stem)&&!/[0-9]{4}/.test(stem)&&!/^(?:img|mov|dsc|pxl|mvi|sora)\b/i.test(stem)?stem:"";
 }
-function visibleField(id){
- const input=$("#"+id);
- return input&&input.closest(".f")&&!input.closest(".f").hidden;
-}
-function updateIdeas(){
- const enabled=$("#recipeAutofill").checked,product=$("#ideaProduct").value.trim()||val("pname");
+function recipeSuggestions(product){
+ if(!product||recipe==="free")return [];
+ const hookByRecipe={
+  pf:"Could "+product+" help with this?",
+  ba:"What changes when you use "+product+"?",
+  r3:"Three things to check about "+product,
+  un:"What's inside the "+product+" box?",
+  pp:"What should you check before buying "+product+"?"
+ };
+ const hook=hookByRecipe[recipe];
+ const shorter={pf:"Watch it in use before you buy",ba:"See the before and after",r3:"Three things to check first",un:"See what's in the box",pp:"Look at the listing before you buy"};
  const facts=$("#ideaFacts").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const reasonFacts=facts.slice(recipe==="ba"?2:0);
+ let criteria=[
+  "Show "+product+" in its intended setup.",
+  "Show a close-up of one verified feature.",
+  "Show who it fits, or one limitation you observed."
+ ];
+ if(/organizer|organiser|storage|rack|shelf|cabinet/i.test(product)){
+  criteria=["Show what fits in or on "+product+".","Show where it fits in your space.","Show how easy it is to take one item out and put it back."];
+ }else if(/charger|power bank|earbuds|cable|keyboard/i.test(product)){
+  criteria=["Show "+product+" connected to a compatible device.","Show a port or control and verify its function.","Show what comes with it or what you need to supply."];
+ }else if(/serum|sunscreen|cleanser|lipstick|moisturizer/i.test(product)){
+  criteria=["Show the texture or shade in neutral lighting.","Show how much you use, following the label.","Point out a label detail that helps buyers compare."];
+ }
+ const items=recipe==="un"
+  ?Array.from({length:3},(_,i)=>facts[i]||"Show box item "+(i+1)+" and name it as listed.")
+  :criteria.map((item,i)=>reasonFacts[i]||item);
+ const groups=[
+  ["Hook",[hook.length<=$("#hook").maxLength?hook:shorter[recipe]]],
+  [recipe==="un"?"Box-item ideas":"Reason ideas",items],
+  ["Call to action",[recipe==="pp"?"Check the listing for current details":"See the product page for details"]]
+ ];
+ return groups;
+}
+function presentRecipeSuggestions(target,product){
+ const items=recipeSuggestions(product);
+ target.hidden=!items.length;
+ target.replaceChildren(...items.map(([name,lines])=>{
+  const group=document.createElement("div"),title=document.createElement("strong"),list=document.createElement("ul");
+  title.textContent=name;
+  for(const text of lines){const item=document.createElement("li");item.textContent=text;list.append(item)}
+  group.append(title,list);return group;
+ }));
+}
+
+
+function updateIdeas(){
+ presentRecipeSuggestions($("#recipeSuggestion"),val("pname"));
+ presentRecipeSuggestions($("#quickSuggestions"),val("pname"));
  const advice=[];
  if(clipAnalysis){
   const {width,height,duration,dark,changes}=clipAnalysis;
@@ -2777,30 +2819,7 @@ function updateIdeas(){
   if(changes)advice.push("The picture changes around "+changes.map(timeText).join(", ")+". Review those points for a split or a text change.");
   if(duration<6)advice.push("This clip is short. Try one concise hook and a call to action, or add another clip for a longer recipe.");
  }
- const hooks={
-  pf:product?"One problem "+product+" might solve":"Could this solve your problem?",
-  ba:product?"Before and after using "+product:"Watch the before and after",
-  r3:product?"3 things to check about "+product:"3 things to check before buying",
-  un:product?"What's inside the "+product+" box?":"Let's see what's in the box",
-  pp:product?"Is "+product+" worth a closer look?":"Check the listing before you buy"
- };
- const fullHook=hooks[recipe];
- const shorter={pf:"Could this solve your problem?",ba:"Watch the before and after",r3:"3 things to check before buying",un:"Let's see what's in the box",pp:"Check the listing before you buy"};
- const hook=fullHook?.length>$("#hook").maxLength?shorter[recipe]:fullHook;
- const fields={pname:product,hook,cta:"Check the product page"};
- const items=recipe==="un"?["b0","b1","b2"]:recipe==="ba"?["bef","aft","r0","r1","r2"]:["r0","r1","r2"];
- items.forEach((field,index)=>{if(facts[index])fields[field]=facts[index]});
- ideaFields=enabled?Object.fromEntries(Object.entries(fields).filter(([id,value])=>visibleField(id)&&value&&!val(id)&&value.length<=$("#"+id).maxLength)):{};
- if(Object.keys(ideaFields).length){
-  advice.push("Ready to fill: "+Object.keys(ideaFields).map(id=>({pname:"product name",hook:"hook",cta:"call to action",bef:"before",aft:"after",r0:"reason 1",r1:"reason 2",r2:"reason 3",b0:"box item 1",b1:"box item 2",b2:"box item 3"})[id]).join(", ")+".");
- }else if(recipe==="free")advice.push("Free edit has no recipe fields. Choose a recipe for hook and caption ideas.");
- if(ideaFields.hook)advice.push("Suggested hook: "+ideaFields.hook);
- const status=$("#recipeSuggestion");
- status.hidden=!enabled||!hook;
- status.textContent=enabled&&hook?"Suggested hook: "+hook:"";
- $("#quickAutofill").checked=enabled;
  ideaList.replaceChildren(...advice.map(message=>{const li=document.createElement("li");li.textContent=message;return li}));
- ideaFill.disabled=!Object.keys(ideaFields).length;
 }
 async function suggestForClip(clip){
  const version=++analysisTicket,videoSample=document.createElement("video");
@@ -2850,23 +2869,6 @@ async function suggestForClip(clip){
  }finally{videoSample.removeAttribute("src");videoSample.load()}
 }
 $("#ideaProduct").oninput=$("#ideaFacts").oninput=updateIdeas;
-function allowAutofill(checked){
- $("#recipeAutofill").checked=checked;
- updateIdeas();
- if(checked&&Object.keys(ideaFields).length)ideaFill.click();
-}
-$("#recipeAutofill").onchange=e=>allowAutofill(e.target.checked);
-$("#quickAutofill").onchange=e=>{allowAutofill(e.target.checked);syncQuickEdit()};
-
-ideaFill.onclick=()=>{
- updateIdeas();
- for(const [id,value] of Object.entries(ideaFields))$("#"+id).value=value;
- refresh();
- $("#ideaStatus").textContent="Suggestions added to empty recipe fields. Review them before exporting.";
-};
-
-
-
 const quickDialog=$("#quickDialog");
 let quickStep=0;
 const quickFields={
@@ -2907,7 +2909,7 @@ function syncQuickEdit(){
   };
   return [group];
  }));
- $("#quickSuggest").hidden=recipe==="free"||!$("#recipeAutofill").checked;
+ presentRecipeSuggestions($("#quickSuggestions"),val("pname"));
 }
 function openQuickEdit(){
  if(recording)return;
@@ -2920,12 +2922,7 @@ $("#quickBack").onclick=()=>{quickStep=Math.max(0,quickStep-1);syncQuickEdit()};
 $("#quickNext").onclick=()=>{quickStep=Math.min(3,quickStep+1);syncQuickEdit()};
 $("#quickRecipe").replaceChildren(...Object.entries(R).map(([key,value])=>new Option(value[0],key)));
 $("#quickRecipe").onchange=e=>{
- recipe=e.target.value;refresh();if($("#recipeAutofill").checked)allowAutofill(true);syncQuickEdit();
-};
-$("#quickSuggest").onclick=()=>{
- if(!$("#recipeAutofill").checked)return;
- $("#ideaFill").click();syncQuickEdit();
- $("#quickStatus").textContent="Suggestions added where fields were empty. Review the wording and add any missing facts.";
+ recipe=e.target.value;refresh();syncQuickEdit();
 };
 $("#quickPreview").onclick=()=>{quickDialog.close();showWorkflow("studio",{focus:true})};
 $("#quickExport").onclick=()=>{quickDialog.close();showWorkflow("publishPanel",{focus:true})};
