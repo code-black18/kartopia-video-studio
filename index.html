@@ -97,6 +97,11 @@ button.alt[hidden]{display:none}
 #audioTrack button{background:#08675e;color:white}
 .tool-panel input[type=number],.tool-panel input[type=text]{min-width:0}
 @media(max-width:680px){.tool-tabs{position:sticky;bottom:0;z-index:2;background:#201a2b;padding:6px;border-radius:10px}.tool-tabs button{flex:1;padding:8px 4px;font-size:14px}[data-theme=day] .tool-tabs{background:#ede4f8}}
+#brandAddFields{margin-top:10px;padding:12px;border:1px solid var(--muted);border-radius:10px}
+#promptLibrary summary{cursor:pointer;font-weight:700;font-size:1.2rem;min-height:36px}
+#promptText{width:100%;resize:vertical;min-height:165px;padding:12px;border-radius:10px;font:inherit;background:#17121f;color:#fff;border:1px solid #665676}
+[data-theme=day] #promptText{background:#fff;color:#21182d;border-color:#a791bd}
+#promptStatus,#brandStatus{min-height:1.4em}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <div class="view-control"><label for="theme">View</label>
@@ -107,7 +112,13 @@ button.alt[hidden]{display:none}
 
 <section id="brand"><h2>My brand</h2>
 <label for="brandPreset">Brand preset</label>
-<select id="brandPreset"><option value="kartopia">Kartopia PH</option><option value="tracy">@tracyii11</option></select>
+<select id="brandPreset"></select>
+<div class="project-bar"><button id="addBrand" type="button" aria-expanded="false" aria-controls="brandAddFields">Add brand</button></div>
+<div id="brandAddFields" hidden>
+<label for="newBrandName">Brand name</label><input id="newBrandName" type="text" maxlength="60" autocomplete="off">
+<label for="newBrandHandle">Handle</label><input id="newBrandHandle" type="text" maxlength="55" placeholder="@yourhandle" autocomplete="off">
+<div class="project-bar"><button id="saveNewBrand" type="button">Save brand</button><button id="cancelNewBrand" type="button">Cancel</button></div>
+</div><div id="brandStatus" role="status"></div>
 <div class="grid">
 <div><label>Brand name</label><input type="text" id="bName"></div>
 <div><label>My @handle</label><input type="text" id="bHandle"></div>
@@ -119,6 +130,18 @@ button.alt[hidden]{display:none}
 <div class="row"><img id="logoPrev" alt="logo"><input type="file" id="bLogo" accept="image/*"><button class="alt" id="logoReset" type="button">Use Kartopia logo</button></div>
 <p style="margin:8px 0 0;color:var(--muted)">Saved on this device automatically. You only set this once.</p></section>
 
+<section id="promptLibrary"><details><summary>Prompt library</summary>
+<div class="controls">
+<label for="promptSource">Source<select id="promptSource"><option value="">All sources</option><option>Student Guide</option><option>Affiliate Tiny Apps Lab</option></select></label>
+<label for="promptChoice">Prompt or template<select id="promptChoice"></select></label>
+</div>
+<label class="chk"><input id="promptFill" type="checkbox">Fill in available brand and product details</label>
+<label for="promptText">Preview and edit before copying</label><textarea id="promptText" rows="7" spellcheck="false"></textarea>
+<div id="promptLineTools" hidden><label for="promptLine">Use a line in this project</label><select id="promptLine"></select>
+<div class="project-bar"><button id="usePromptLine" type="button">Use line</button></div></div>
+<div class="project-bar"><button id="copyPrompt" type="button">Copy text</button><button id="resetPrompt" type="button">Reset text</button></div>
+<div id="promptStatus" role="status"></div>
+</details></section>
 <section><h2><b>1</b>Pick a recipe</h2><div class="grid" id="recipes"></div></section>
 
 <section><h2><b>2</b>Add product clips</h2>
@@ -246,14 +269,21 @@ view.onchange=()=>{
 const FONTS={clean:'"Segoe UI",Arial,sans-serif',bold:'Impact,"Arial Black",sans-serif',friendly:'"Trebuchet MS","Comic Sans MS",sans-serif',elegant:'Georgia,serif'};
 const DISC="Affiliate link. I may earn a commission.";
 const DEF={name:"Kartopia PH",handle:"@kartopiaph",c1:"#5932A3",c2:"#FFD43B",font:"clean",logo:LOGO};
-const brandDefaults={kartopia:DEF,tracy:{...DEF,name:"tracyii11",handle:"@tracyii11",logo:""}};
+const brandDefaults={
+ kartopia:DEF,
+ tracy:{...DEF,name:"tracyii11",handle:"@tracyii11",logo:""},
+ tracyii:{...DEF,name:"tracyii",handle:"@tracyii",logo:""}
+};
+const customBrandDefaults={...DEF,name:"",handle:"",logo:""};
+const defaultForBrand=id=>Object.hasOwn(brandDefaults,id)?brandDefaults[id]:customBrandDefaults;
+const brandExists=id=>Object.hasOwn(brandDefaults,id)||Object.hasOwn(profiles,id);
 let preset="kartopia",profiles={};
 try{
  const saved=JSON.parse(localStorage.getItem("kpStudioBrands")||"{}");
- preset=saved.preset==="tracy"?"tracy":"kartopia";
  profiles=saved.profiles||{kartopia:JSON.parse(localStorage.getItem("kpBrand")||"{}")};
+ if(typeof saved.preset==="string"&&brandExists(saved.preset))preset=saved.preset;
 }catch{}
-let B={...brandDefaults[preset],...profiles[preset]};
+let B={...defaultForBrand(preset),...profiles[preset]};
 const logoImg=new Image();
 const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const rt=h=>lum(h)>.4?"#1a1a1a":"#ffffff";
@@ -263,22 +293,62 @@ function saveBrand(){
  try{localStorage.setItem("kpStudioBrands",JSON.stringify({preset,profiles}))}catch{}
 }
 function fillBrand(){
- $("#brandPreset").value=preset;
+ const menu=$("#brandPreset");
+ const ids=[...new Set([...Object.keys(brandDefaults),...Object.keys(profiles)])];
+ menu.replaceChildren(...ids.map(id=>{
+  const info={...defaultForBrand(id),...profiles[id]};
+  const label=info.handle&&info.name&&info.name.toLowerCase()!==info.handle.slice(1).toLowerCase()
+    ?info.name+" ("+info.handle+")":info.handle||info.name||"Unnamed brand";
+  return new Option(label,id);
+ }));
+ menu.value=preset;
  for(const [id,key] of Object.entries({bName:"name",bHandle:"handle",bC1:"c1",bC2:"c2",bFont:"font"})){
   $("#"+id).value=B[key];
  }
  $("#logoReset").textContent=preset==="kartopia"?"Use Kartopia logo":"Remove logo";
 }
 fillBrand();
-$("#brandPreset").onchange=e=>{
- preset=e.target.value;
- B={...brandDefaults[preset],...profiles[preset]};
+function switchBrand(id){
+ if(!brandExists(id))return;
+ preset=id;
+ B={...defaultForBrand(preset),...profiles[preset]};
  fillBrand();applyBrand();saveBrand();refresh();
-};
+}
+$("#brandPreset").onchange=e=>switchBrand(e.target.value);
+const brandForm=$("#brandAddFields"),brandStatus=$("#brandStatus");
+function showBrandForm(show){
+ brandForm.hidden=!show;$("#addBrand").setAttribute("aria-expanded",String(show));
+ if(show){brandStatus.textContent="";$("#newBrandName").focus()}
+}
+$("#addBrand").onclick=()=>showBrandForm(brandForm.hidden);
+$("#cancelNewBrand").onclick=()=>{showBrandForm(false);$("#addBrand").focus()};
+function addBrand(){
+ const name=$("#newBrandName").value.trim(),raw=$("#newBrandHandle").value.trim();
+ const cleaned=raw.replace(/^@/,""),handle="@"+cleaned;
+ if(!name||!/^[-\w.]+$/.test(cleaned)){
+  brandStatus.textContent="Enter a brand name and a handle using letters, numbers, dots, hyphens or underscores.";return;
+ }
+ const all=new Set([...Object.keys(brandDefaults),...Object.keys(profiles)]);
+ if([...all].some(id=>({...defaultForBrand(id),...profiles[id]}).handle?.toLowerCase()===handle.toLowerCase())){
+  brandStatus.textContent=handle+" is already saved. Choose it from Brand preset.";return;
+ }
+ const id="brand-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+ profiles[id]={...customBrandDefaults,name,handle};
+ switchBrand(id);
+ $("#newBrandName").value=$("#newBrandHandle").value="";
+ showBrandForm(false);$("#brandPreset").focus();
+ brandStatus.textContent=handle+" is ready to use.";
+}
+$("#saveNewBrand").onclick=addBrand;
+brandForm.onkeydown=e=>{if(e.key==="Enter"&&e.target.matches("input")){e.preventDefault();addBrand()}};
 $("#brand").addEventListener("input",e=>{
  const key={bName:"name",bHandle:"handle",bC1:"c1",bC2:"c2",bFont:"font"}[e.target.id];
  if(!key)return;
  B[key]=e.target.value;applyBrand();saveBrand();refresh();
+ if(key==="name"||key==="handle"){
+  const option=$("#brandPreset").selectedOptions[0];
+  option.textContent=[B.name,B.handle].filter(Boolean).join(" · ")||"Unnamed brand";
+ }
 });
 $("#bLogo").onchange=e=>{
  const file=e.target.files[0];
@@ -298,7 +368,7 @@ $("#bLogo").onchange=e=>{
  image.src=url;
 };
 $("#logoReset").onclick=()=>{
- B.logo=brandDefaults[preset].logo;applyBrand();saveBrand();refresh();
+ B.logo=defaultForBrand(preset).logo;applyBrand();saveBrand();refresh();
 };
 applyBrand();
 
@@ -562,7 +632,7 @@ function gate(){const m=missing(),why=[];
  if(!$("#ok").checked)why.push("the tick box in step 4");
  $("#make").disabled=!!why.length||recording;
  const g=$("#gate");g.style.display=why.length?"block":"none";g.textContent="Still needed: "+why.join(", ")+".";}
-document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
+document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
 $("#ok").onchange=()=>gate();
 $("#tl").onclick=e=>{const r=$("#tl").getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*projectLength())};
 $("#play").onclick=()=>{
@@ -1108,7 +1178,7 @@ $("#saveDraft").onclick=async()=>{
   const fields=Object.fromEntries(draftFields.map(id=>{const control=$("#"+id);return [id,control.type==="checkbox"?control.checked:control.value]}));
   const media=clips.map(({url,...item})=>item);
   const audio=audioItems.map(({url,preview,starting,...item})=>item);
-  await draftOperation(true,{fields,clips:media,audio,captions,edits,recipe});
+  await draftOperation(true,{fields,clips:media,audio,captions,edits,recipe,brand:preset});
   $("#draftStatus").textContent="Draft saved in this browser.";
  }catch(error){$("#draftStatus").textContent="Could not save the draft. "+error.message}
 };
@@ -1127,6 +1197,7 @@ $("#loadDraft").onclick=async()=>{
    const control=$("#"+id);if(control.type==="checkbox")control.checked=value;else control.value=value;
   }
   video.volume=Number($("#volume").value)/100;$("#mode").onchange({target:$("#mode")});
+  if(draft.brand&&brandExists(draft.brand))switchBrand(draft.brand);
   recipe=draft.recipe;edits=draft.edits;undoStack.length=0;redoStack.length=0;activeScene=null;
   audioIndex=clipIndex=captionIndex=0;
   changedClips();syncCaptions();syncAudio();
@@ -1237,5 +1308,75 @@ $("#make").onclick=async()=>{
   syncEditor();syncClips();syncAudio();syncCaptions();gate();
  }
 };
+const promptEntries=[{"source": "Student Guide", "title": "Build the studio", "body": "Build me a simple app called \"[MY BRAND] Video Studio\" that helps me make short product videos for affiliate selling. I am a beginner and I don't code.\n\nMake it ONE file I can open in Chrome (HTML + CSS + JavaScript together). Free, no sign-up, no internet needed after it opens. My videos must stay on my device. Keep the code simple and short. If you run out of space, stop at the end of a section and tell me to type \"continue\".\n\nTHE APP HAS 5 STEPS ON ONE PAGE:\n1. Pick a recipe (show 5 big buttons):\n   - Problem → Fix: hook, product close-up, 3 reasons, call to action\n   - Before / After: hook, \"Before\" tag, \"After\" tag, 3 reasons, call to action\n   - 3 Reasons: hook, then big number 1, 2, 3 with one reason each, call to action\n   - Unboxing: hook, \"What's in the box\" list of 3 items, product close-up, call to action\n   - Price + Proof: hook, 3 reasons, price tag, star rating card, call to action\n2. Add my product video (a tall phone video, 9:16). Show it in a tall preview box.\n3. Pick my product type (Home, Kitchen, Beauty, Gadgets, Fashion), then fill in my words: hook, product name, 3 reasons, before/after words, what's in the box, price, rating, call to action. Under the hook box, show the ready hooks for my product type as buttons I can click:\n   Home: \"Desk too hot by 2 PM? 🥵\" / \"I didn't know I needed this until now 😳\" / \"Stop wasting space on [THING] 🙅\"\n   Kitchen: \"Cooking [DISH] just got easier 🍳\" / \"The kitchen tool I use every day 🔪\" / \"Small kitchen? Watch this 👀\"\n   Beauty: \"My 2-minute [ROUTINE] routine ✨\" / \"Before vs after: [RESULT] 😍\" / \"Is this worth it? Honest review 🤔\"\n   Gadgets: \"This tiny gadget fixes [PROBLEM] 🤯\" / \"3 reasons I kept this [PRODUCT] 🔌\" / \"Phone dying by noon? 🔋\"\n   Fashion: \"One [ITEM], 3 ways to wear it 👗\" / \"The [ITEM] that goes with everything 🔥\" / \"Under [PRICE] and it looks like this 💸\"\n4. Check + approve: play a preview with the words moving on top of my video. Show a coloured timeline of the parts. A checkbox \"I watched the preview and every word is true\" must be ticked before the Make button works.\n5. Make my video: draw my video plus the moving words on a canvas, record it with MediaRecorder (MP4 if the browser can, otherwise WebM), with the video's sound, then show a Download button.\n\nEMOJIS (easy to add, clean in the video):\n- Next to the hook, each reason and the call to action, put a small 😀 button. Tapping it shows a row of emojis; tapping one adds it to the end of that line.\n- Show emojis that match my product type first, then the \"always\" row:\n   Home: 🏠 🛋️ 🧹 💡 🌿   Kitchen: 🍳 🥘 ☕ 🔪 😋   Beauty: 💄 💅 🧴 ✨ 😍\n   Gadgets: 🔌 🔋 📱 ⚡ 🤯   Fashion: 👗 👟 👜 🕶️ 💃\n   Always: 🔥 👀 ✅ 💯 😱 ❤️ 👇 ⭐ 📦 💸\n- Automatic emojis in the video: ✅ in front of each reason (instead of a plain check mark), 📦 in front of each \"What's in the box\" item, ⭐ on the rating card, 👇 on the call to action button.\n- Maximum 2 emojis per line. If I add more, keep only the first 2.\n- Add an \"Emojis on / off\" switch. When it is off, remove every emoji from the video (also ones I typed) and use plain check marks.\n- Draw text with my brand font, then these emoji fonts so emojis show in colour: \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\".\n- Measure each line WITH its emojis. If it is too wide, make the text smaller so nothing is cut off. Emojis follow the same safe area as the words.\n- The emojis must appear in the downloaded video, not only in the preview.\n- Never add an emoji to the \"Affiliate link. I may earn a commission.\" line.\n\nHOW THE WORDS MOVE (keep it clean and readable on a phone):\n- Hook: big bold words drop in and settle with a small bounce in the first 3 seconds, split neatly over 2 lines.\n- Reasons: white pills slide in from the left one by one, each starting with ✅.\n- Close-up: darken around the product, draw a circle, show the product name.\n- Price tag and rating card pop in. Call to action: a pulsing button with 👇 pointing down.\n- Keep all words and emojis inside the middle of the screen (not the top 12%, bottom 22% or right edge), because TikTok and Reels buttons cover those parts.\n\nRULES THAT MUST NEVER BREAK:\n- Every call to action also shows \"Affiliate link. I may earn a commission.\" and I can't remove it.\n- The price only appears if I tick \"I copied today's price from the shop page\".\n- The rating only appears if I tick \"I have a screenshot of this from the shop page\".\n- Fit the parts to my video's length: hook 2–3 seconds, call to action at least 3 seconds, no part shorter than 2 seconds.\n\nMY BRAND (use it everywhere, not someone else's):\n- Brand name: [MY BRAND]. My @handle: [MY @HANDLE].\n- Main colour: [MY MAIN COLOUR, e.g. #1E8C7E]. Second colour: [MY SECOND COLOUR, e.g. #FF7A59].\n- Font feel: [bold / friendly / classic / clean].\n- Show my logo (if I upload one) and my @handle small in the top-left of every video, inside the safe area. Move the hook down a little so they never overlap.\n- Add a \"My brand\" box at the top where I can change my name, @handle, colours, font and upload my logo later. Save it on my device so I set it only once.\n- Make sure text is always easy to read on my colours (dark text on light colours, white text on dark colours).\nLook of the app: simple, in my brand colours, big buttons, works on a phone screen too.\n\nWhen you're done, tell me in simple words how to open it, list anything you could not build, and give me one quick test: add 🔥 to my hook, make a 10-second video, and check that the 🔥 shows in the downloaded video.", "kind": "prompt"}, {"source": "Student Guide", "title": "Troubleshoot the studio", "body": "My studio app has a problem. Here is exactly what happens: [WHAT I CLICKED AND WHAT WENT WRONG].\n[PASTE ANY RED ERROR MESSAGE HERE, if you see one]\nPlease fix only this problem. Keep everything else the same. Give me the complete fixed file again.", "kind": "prompt"}, {"source": "Student Guide", "title": "Build a simpler studio", "body": "That was too much at once. Please build a SIMPLER first version of my studio: only the \"Problem → Fix\" recipe, the Gold look, my video, my words, the approve checkbox and the Download button. Keep the commission line on the call to action. One complete file.", "kind": "prompt"}, {"source": "Student Guide", "title": "20 example hooks", "body": "HOME & LIVING\nDesk too hot by 2 PM?\nYour room in 10 seconds: before vs after\nI didn't know I needed this until now\nStop wasting space on [THING]\n\nKITCHEN\nCooking [DISH] just got easier\nThe kitchen tool I use every day\nNo more [PROBLEM] while cooking\nSmall kitchen? Watch this\n\nBEAUTY & SELF-CARE\nMy 2-minute [ROUTINE] routine\nThe one thing in my bag every day\nBefore vs after: [RESULT]\nIs this worth it? Honest review\n\nGADGETS\nThis tiny gadget fixes [PROBLEM]\n3 reasons I kept this [PRODUCT]\nUnboxing the [PRODUCT] everyone asks about\nPhone dying by noon?\n\nFASHION & BAGS\nOne [ITEM], 3 ways to wear it\nThe [ITEM] that goes with everything\nRainy season bag check\nUnder [PRICE] and it looks like this\n\n5 FORMULAS\n1. Problem question: \"[Problem] again?\"\n2. Number: \"3 reasons I kept this [product]\"\n3. Before vs after: \"[Before] → [After] in [time]\"\n4. Curiosity: \"I didn't know I needed this until…\"\n5. Honest: \"Is this worth it? Honest review\"", "kind": "hookBank"}, {"source": "Student Guide", "title": "Call-to-action bank", "body": "Tap the yellow basket\nCheck today's price in the basket\nLink is in the yellow basket\nSee all colours in the basket\nTap the link to see sizes\nSave this for payday\nShare this with someone who needs it\nFollow for part 2", "kind": "ctaBank"}, {"source": "Student Guide", "title": "Write 10 hooks", "body": "I sell [PRODUCT] as an affiliate on [TikTok Shop / Shopee / Lazada]. The people who buy it are [WHO, e.g. students who work at a small desk].\nWrite 10 hooks for the first 3 seconds of a short video. Rules: 7 words or fewer, simple English, no made-up numbers or promises, no \"best ever\" claims.\nUse these 5 styles, 2 each: problem question, number (\"3 reasons…\"), before vs after, curiosity, honest review.", "kind": "prompt"}, {"source": "Student Guide", "title": "Turn features into reasons", "body": "Here are the features of my product, copied from the shop page: [PASTE FEATURES].\nTurn the 3 most useful ones into reasons to buy. Each reason: 4 words or fewer, about what it does FOR the buyer (not the spec). Only use what the features say. Don't invent anything.", "kind": "prompt"}, {"source": "Student Guide", "title": "30-second spoken script", "body": "Write what I should SAY in a 30-second video about [PRODUCT], using the \"[RECIPE NAME]\" recipe:\nhook (3 s) → [THE MIDDLE PARTS] → call to action (7 s).\nTalk like a friend, simple English, short sentences. Only use these true facts: [PASTE FACTS].\nEnd with: \"Link is in the yellow basket. I may earn a commission.\"", "kind": "prompt"}, {"source": "Student Guide", "title": "Generate call-to-action lines", "body": "Give me 8 short call-to-action lines (6 words or fewer) for a [PLATFORM] product video about [PRODUCT].\nNo fake urgency like \"only 2 left\" unless I tell you it's true. No promises.", "kind": "prompt"}, {"source": "Student Guide", "title": "Write a post caption with #ad", "body": "Write the post caption for my product video about [PRODUCT].\n1 short line that repeats the hook, 1 line on the main reason to buy, then \"#ad · Affiliate link. I may earn a commission.\", then 5 simple hashtags.", "kind": "prompt"}, {"source": "Student Guide", "title": "Create a Flow background image", "body": "Vertical 9:16 photo of a [PLACE, e.g. clean wooden desk next to a laptop], soft morning window light, cosy and tidy, realistic, empty space in the middle for my product, no text, no logos, no people.", "kind": "prompt"}, {"source": "Student Guide", "title": "Update studio brand colors", "body": "Here is my studio file (attached). Please change only the look:\n- My brand name at the top: [MY BRAND]\n- My colours: [COLOUR 1, e.g. #E8A020] and [COLOUR 2, e.g. #1A1814]\n- Add one more colour look called \"[MY BRAND]\" using my colours.\nKeep every step, rule and button the same. Give me the complete file.", "kind": "prompt"}, {"source": "Student Guide", "title": "Add your own hooks", "body": "Here is my studio file (attached). Add these hooks as clickable buttons under the hook box, in a new group called \"[MY PRODUCT TYPE]\":\n[PASTE YOUR HOOKS, ONE PER LINE]\nKeep everything else the same. Give me the complete file.", "kind": "prompt"}, {"source": "Student Guide", "title": "Create a brand kit", "body": "I'm starting an affiliate page. My page name is [MY PAGE NAME, or \"help me pick one\"]. I sell [PRODUCT TYPE] to [WHO BUYS IT].\nSuggest a simple brand kit for my product videos:\n1) 2 colours as hex codes (a main colour and a second colour) that look good on phone videos and are easy to read,\n2) 1 font feel: bold, friendly, classic or clean,\n3) 3 @handle ideas if I don't have one,\n4) a one-line description of my page's personality.\nExplain each choice in one simple sentence. Don't copy any famous brand's colours or name.", "kind": "prompt"}, {"source": "Student Guide", "title": "Emoji bank", "body": "Home: 🏠 🛋️ 🧹 💡 🌿\nKitchen: 🍳 🥘 ☕ 🔪 😋\nBeauty: 💄 💅 🧴 ✨ 😍\nGadgets: 🔌 🔋 📱 ⚡ 🤯\nFashion: 👗 👟 👜 🕶️ 💃\nAlways popular: 🔥 👀 ✅ 💯 😱 ❤️ 👇 ⭐ 📦 💸", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Hook templates · English", "body": "Curiosity|Here's what you should know about {product}.\nCuriosity|Before you buy {product}, watch this first.\nCuriosity|One thing to check on the {product} page.\nCuriosity|What does the {product} page really say? Let's look.\nProblem|Struggling with {problem}? Watch this.\nProblem|If {problem} keeps bugging you, check this out first.\nProblem|{problem}? {product} might be worth a look.\nProblem|For {buyer} dealing with {problem}.\nBudget|Got a {price} budget? Watch this before you check out.\nBudget|{product} is only {price}. Worth it? Let's look at the details.\nBudget|Only have {price}? Take a look at {product}.\nBudget|For {buyer} with a {price} budget.\nComparison|{product} or something else? Here's the comparison.\nComparison|How does {product} stack up on price? Let's compare.\nComparison|Two options, one {price} budget. Which one?\nComparison|Before you pick {product}, compare it first.\nHonest|{product} isn't for everyone. Here's who it's for.\nHonest|{product}: what's good about it, and where it falls short.\nHonest|Before you buy {product}, check if it's actually for you.\nHonest|I won't say {product} is perfect. Here's what the page actually says.", "kind": "hookBank"}, {"source": "Affiliate Tiny Apps Lab", "title": "45-second script template · English", "body": "0–3s · Hook\nBefore you buy [PRODUCT], watch this first.\n3–10s · Problem\nIf [PROBLEM], this might be for you.\n10–25s · Facts from the listing\nThe product page says: [FACT 1]. [FACT 2]. [FACT 3].\n25–35s · Honest limit\nBut it's not for you if [LIMIT].\n35–45s · CTA and disclosure\nPrice on [PLATFORM]: [PRICE], but check the product page for the latest price. [CALL TO ACTION]. I earn a commission if you buy through my link.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Caption and hashtag template · English", "body": "Short: [PRODUCT] for [PRICE]. Check the product page before you order. I earn a commission if you buy through this link. #affiliate\n\nMedium: Looking at [PRODUCT]? Here's what the product page says: [FACT]. Read the details and reviews before you order. This is an affiliate link, so I earn a commission if you buy.\n\nStory: I read through the product page for [PRODUCT]: [FACT]. If [PROBLEM] sounds like you, it might be worth a look. Read the reviews first. Affiliate link: I earn a commission if you buy.\n\n[YOUR RELEVANT HASHTAGS]", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Hook templates · Tagalog", "body": "Curiosity|Teka, alamin mo muna 'to tungkol sa {product}.\nCuriosity|Bago ka bumili ng {product}, panoorin mo muna 'to.\nCuriosity|Check mo 'to bago ka bumili ng {product}.\nCuriosity|Ano ba talaga ang sinasabi ng page ng {product}? Tingnan natin.\nProblem|Struggle ka ba sa {problem}? Panoorin mo 'to.\nProblem|Kung {problem} lagi ang reklamo mo, check mo muna 'to.\nProblem|{problem}? Baka pwede ang {product}, tingnan natin.\nProblem|Para sa mga {buyer} na nahihirapan sa {problem}.\nBudget|May budget ka lang na {price}? Panoorin mo 'to bago ka mag-checkout.\nBudget|{price} lang ang {product}. Sulit ba? Tingnan natin.\nBudget|{price} lang ang budget? Check mo 'tong {product}.\nBudget|Para sa {buyer} na {price} lang ang budget.\nComparison|{product} o iba pang option? Eto ang comparison.\nComparison|Magkano ang {product} compared sa iba? Check natin.\nComparison|Dalawang option, isang {price} na budget. Alin ang pipiliin mo?\nComparison|Bago ka pumili ng {product}, i-compare mo muna.\nHonest|Hindi para sa lahat ang {product}. Eto kung para kanino.\nHonest|{product}: ano ang maganda dito at ano ang kulang.\nHonest|Bago ka bumili ng {product}, alamin mo muna kung para sa'yo ba 'to.\nHonest|Hindi ko sasabihing perfect ang {product}. Eto lang ang sinasabi ng page.", "kind": "hookBank"}, {"source": "Affiliate Tiny Apps Lab", "title": "45-second script template · Tagalog", "body": "0–3s · Hook\nBago ka bumili ng [PRODUCT], panoorin mo muna 'to.\n3–10s · Problem\nKung [PROBLEM], baka para sa'yo 'to.\n10–25s · Facts from the listing\nSa product page, nakalagay: [FACT 1]. [FACT 2]. [FACT 3].\n25–35s · Honest limit\nPero hindi 'to para sa'yo kung [LIMIT].\n35–45s · CTA and disclosure\nPresyo sa [PLATFORM]: [PRICE], pero check mo pa rin sa product page para sa latest na presyo. [CALL TO ACTION]. May commission ako kapag bumili ka gamit ang link ko.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Caption and hashtag template · Tagalog", "body": "Short: [PRODUCT] for [PRICE]. Check mo muna ang product page bago ka bumili. May commission ako sa link na 'to. #affiliate\n\nMedium: Naghahanap ka ba ng [PRODUCT]? Eto ang nakalagay sa product page: [FACT]. Basahin mo muna ang details at reviews bago ka mag-order. Affiliate link 'to, may commission ako kapag bumili ka.\n\nStory: Chineck ko ang product page ng [PRODUCT]: [FACT]. Kung [PROBLEM] ang struggle mo, pwede mo 'tong tingnan. Basahin mo muna ang reviews. Affiliate link 'to, may commission ako kapag bumili ka.\n\n[YOUR RELEVANT HASHTAGS]", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · Video voiceover · English", "body": "I earn a commission if you buy through my link.\nQuick heads up: this is an affiliate link, which means I may earn a small commission if you buy.\nTo be upfront with you: I get a commission from this link.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · Video voiceover · Tagalog", "body": "May commission ako kapag bumili ka gamit ang link ko.\nHeads up, affiliate link 'to. Ibig sabihin, may konting commission ako kapag nag-order ka.\nPara honest tayo: may commission ako sa link na 'to.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · On-screen text · English", "body": "I earn a commission from this link\nAffiliate link\n#affiliate · I earn a commission", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · On-screen text · Tagalog", "body": "May commission ako sa link na 'to\nAffiliate link 'to\n#affiliate · may commission ako", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · Caption · English", "body": "I earn a commission if you buy through my link. #affiliate\nHeads up: this is an affiliate link. Thanks for the support!\nBeing transparent: I earn a commission if you buy here. #affiliate", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · Caption · Tagalog", "body": "May commission ako kapag bumili ka sa link ko. #affiliate\nHeads up: affiliate link 'to. Thanks sa support!\nHonest lang tayo: may commission ako kapag bumili ka dito. #affiliate", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · Facebook post · English", "body": "Disclosure: the link in this post is an affiliate link. I earn a commission if you order.\nBefore anything else: I earn a commission from the link below. Please read the product page before you buy.\nThis is an affiliate post. I earn a commission if you buy through my link.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate disclosure · Facebook post · Tagalog", "body": "Disclosure: affiliate link 'yung nasa post na 'to. May commission ako kapag nag-order ka.\nHeads up muna: may commission ako sa link sa baba. Basahin mo muna ang product page bago bumili.\nAffiliate post 'to. May commission ako kapag bumili ka gamit ang link ko.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Buyer persona card", "body": "My buyer is [BUYER], who [PROBLEM], with a budget of [PRICE].\nAge: [AGE]\nPlace: [PLACE]\nShops on: [PLATFORM]\nWorries: [WORRIES]\nThey might say: [BUYER QUOTES]", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Buyer questions · English", "body": "Price: The product page says [PRODUCT] is [PRICE]. Prices can change, so check the link for the latest price.\nLegitimacy: Please check the ratings, reviews and shop information on the product page.\nWhere to buy: You can find it on [PLATFORM]. I earn a commission if you buy through my link.\nCOD: The product page says [COD STATUS]. Confirm at checkout.\nShipping: The product page says [ESTIMATE]. It can vary by location.\nVariants: The product page lists [VARIANTS]. Check the page for the latest stock.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Buyer questions · Tagalog", "body": "Presyo: Sa product page, [PRICE] ang [PRODUCT]. Pwedeng magbago ang presyo, kaya check mo sa link para sa latest.\nLegit ba? Check mo mismo ang rating, reviews at shop info sa product page.\nSaan mabibili? Makikita mo siya sa [PLATFORM]. May commission ako kapag bumili ka gamit ang link ko.\nCOD: Sa product page, [COD STATUS]. I-check mo sa checkout.\nShipping: Sa product page, [ESTIMATE] ang shipping. Pwedeng mag-iba depende sa location.\nVariants: Ito ang available sa product page: [VARIANTS]. I-check ang latest stock.", "kind": "reference"}, {"source": "Affiliate Tiny Apps Lab", "title": "Affiliate portfolio outline", "body": "[MY BRAND] · Affiliate\nNiche: [NICHE]\nPlatforms: [PLATFORM]\n\nProducts I tested:\n1. [PRODUCT 1] — [WHY I TESTED IT]\n2. [PRODUCT 2] — [WHY I TESTED IT]\n3. [PRODUCT 3] — [WHY I TESTED IT]\n\nBest post: Views [VIEWS] · Clicks [CLICKS] · Orders [ORDERS]\nLesson learned: [LESSON]\nMy disclosure promise: [DISCLOSURE]", "kind": "reference"}];
+const promptChoice=$("#promptChoice"),promptSource=$("#promptSource"),promptText=$("#promptText"),promptStatus=$("#promptStatus");
+function promptDetails(body){
+ if(!$("#promptFill").checked)return body;
+ const fields={
+  "my brand":B.name,"my brand name":B.name,"brand name":B.name,"my page name":B.name,
+  "@handle":B.handle,"my @handle":B.handle,"my handle":B.handle,"handle":B.handle,
+  "colour 1":B.c1,"colour 2":B.c2,"color 1":B.c1,"color 2":B.c2,"my main colour":B.c1,"my second colour":B.c2,
+  "font feel":B.font,"bold / friendly / classic / clean":B.font,"product":val("pname"),"recipe name":R[recipe][0],
+  "price":$("#okP").checked?val("price"):""
+ };
+ return body.replace(/\[([^\]\n]+)\]|\{([\w ]+)\}/g,(token,bracket,brace)=>fields[(bracket??brace).split(",",1)[0].trim().toLowerCase()]||token);
+}
+function fillPromptLines(){
+ const kind=promptEntries[Number(promptChoice.value)]?.kind;
+ const hooks=kind==="hookBank",useLine=hooks||kind==="ctaBank";
+ $("#promptLineTools").hidden=!useLine;
+ if(!useLine)return;
+ const previous=$("#promptLine").value;
+ const lines=promptText.value.split(/\r?\n/).map(line=>line.trim())
+  .filter(line=>line&&!(hooks&&/^[A-Z0-9 &/]+$/.test(line)))
+  .map(line=>hooks&&line.includes("|")?line.slice(line.indexOf("|")+1).trim():line);
+ $("#promptLine").replaceChildren(...lines.map(line=>new Option(line,line)));
+ if(lines.includes(previous))$("#promptLine").value=previous;
+ $("#usePromptLine").disabled=!lines.length;
+ $("#usePromptLine").textContent=hooks?"Use as hook":"Use as call to action";
+}
+function loadPrompt(){
+ const entry=promptEntries[Number(promptChoice.value)];
+ if(!entry)return;
+ promptText.value=promptDetails(entry.body);
+ promptStatus.textContent="";fillPromptLines();
+}
+function listPrompts(){
+ const previous=promptChoice.value;
+ const groups=[...new Set(promptEntries.map(entry=>entry.source))];
+ promptChoice.replaceChildren(...groups.filter(source=>!promptSource.value||source===promptSource.value).map(source=>{
+  const group=document.createElement("optgroup");group.label=source;
+  promptEntries.forEach((entry,index)=>{if(entry.source===source)group.append(new Option(entry.title,index))});
+  return group;
+ }));
+ if([...promptChoice.options].some(option=>option.value===previous))promptChoice.value=previous;
+ loadPrompt();
+}
+promptSource.onchange=listPrompts;
+promptChoice.onchange=loadPrompt;
+$("#promptFill").onchange=loadPrompt;
+$("#resetPrompt").onclick=loadPrompt;
+promptText.oninput=fillPromptLines;
+$("#copyPrompt").onclick=async()=>{
+ try{await navigator.clipboard.writeText(promptText.value);promptStatus.textContent="Copied. Paste it into your preferred AI tool or notes."}
+ catch{
+  promptText.focus();promptText.select();
+  let copied=false;
+  try{copied=document.execCommand("copy")}catch{}
+  promptStatus.textContent=copied?"Copied.":"Text selected. Use your browser’s Copy command.";
+ }
+};
+$("#usePromptLine").onclick=()=>{
+ const entry=promptEntries[Number(promptChoice.value)],line=$("#promptLine").value;
+ const field=$(entry.kind==="hookBank"?"#hook":"#cta");
+ if(!line)return;
+ if(line.length>field.maxLength){
+  promptStatus.textContent="Shorten this line to "+field.maxLength+" characters, then apply it again.";return;
+ }
+ field.value=line;refresh();promptStatus.textContent="Added to "+(entry.kind==="hookBank"?"the hook.":"the call to action.");
+};
+listPrompts();
+
+
 refresh(false);syncClips();syncAudio();syncCaptions();requestAnimationFrame(previewFrame);
 </script></body></html>
