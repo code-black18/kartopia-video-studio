@@ -217,6 +217,24 @@ button.alt[hidden]{display:none}
  .mobile-toolbar button{display:block;font-size:13px;font-weight:700;white-space:nowrap;min-height:48px;border:1px solid var(--phone-line)}
  .mobile-toolbar button[aria-expanded=true]{border-color:var(--phone-accent)}
 }
+#projects select,#projects input{min-width:0}
+#projects .controls>label{min-width:0}
+#quickDialog{width:min(540px,calc(100% - 20px));max-height:min(84dvh,680px);padding:16px;background:#201a2b;color:#f6f1ff;border:1px solid #665676;border-radius:14px;overflow:auto;overscroll-behavior:contain}
+[data-theme=day] #quickDialog{background:#fff;color:#261838;border-color:#bba7d0}
+#quickDialog::backdrop{background:#100917ad}
+#quickDialog [hidden]{display:none!important}
+#quickDialog input,#quickDialog select,#quickDialog button{min-height:44px;font-size:16px}
+#quickDialog input[type=checkbox]{min-height:26px}
+.quick-head,.quick-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.quick-head h2{margin:0}
+.quick-head button,.quick-actions button{padding:8px 12px}
+.quick-actions{margin-top:15px}
+#quickFields label{margin-top:8px}
+#quickStatus:empty{display:none}
+@media(max-width:680px){
+ .phone-preview-actions [data-open-quick]{font-size:12px;font-weight:700}
+ #projects input,#projects select{font-size:16px}
+}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <div class="view-control"><label for="theme">View</label>
@@ -231,7 +249,18 @@ button.alt[hidden]{display:none}
 </div>
 <div id="projectSetup">
  <div class="phone-setup-actions mobile-only"><button type="button" id="phoneBackSetup">Back to editor</button><button type="button" id="phoneTheme">Day view</button></div>
-<section aria-label="Project draft"><div class="project-bar"><button id="saveDraft" type="button">Save draft</button><button id="loadDraft" type="button">Reopen draft</button></div><div id="draftStatus" role="status">Drafts are stored on this device.</div></section>
+<section id="projects" aria-labelledby="projectsHeading">
+<h2 id="projectsHeading">Projects</h2>
+<div class="project-bar"><button type="button" data-open-quick>Quick Edit</button></div>
+<label for="projectName">Project name</label><input id="projectName" type="text" maxlength="60" placeholder="e.g. Under-sink organizer">
+<div class="project-bar"><button id="saveDraft" type="button">Save project</button><button id="saveProjectCopy" type="button">Save as new</button></div>
+<div class="controls">
+<label for="projectBrand">Filter by brand<select id="projectBrand"><option value="">All brands</option></select></label>
+<label for="projectChoice">Saved projects<select id="projectChoice"><option value="">No saved projects</option></select></label>
+</div>
+<div class="project-bar"><button id="loadDraft" type="button" disabled>Open project</button></div>
+<div id="draftStatus" role="status">Projects are saved in this browser.</div>
+</section>
 
 <section id="brand"><h2>My brand</h2>
 <label for="brandPreset">Brand preset</label>
@@ -298,6 +327,7 @@ button.alt[hidden]{display:none}
 <div class="phone-preview-actions" aria-label="Preview tools">
  <button type="button" id="phoneUndo" aria-label="Undo scene edit" disabled>↶</button>
  <button type="button" id="phoneIdeas">Ideas</button>
+ <button type="button" data-open-quick>Quick Edit</button>
 </div>
 <div class="preview-frame"><canvas id="pc" width="1080" height="1920"></canvas>
 <button type="button" id="phoneAddClip" class="mobile-only">＋ Add clips</button></div>
@@ -415,6 +445,25 @@ button.alt[hidden]{display:none}
 <video id="out" class="tall" controls playsinline style="display:none"></video>
 <p><a id="dl" style="display:none"><button class="alt" type="button">⬇ Download my video</button></a></p></section>
 </main>
+<dialog id="quickDialog" aria-labelledby="quickTitle">
+<div class="quick-head"><h2 id="quickTitle">Quick Edit</h2><button type="button" id="quickClose">Close</button></div>
+<p id="quickProgress"></p>
+<div data-quick-step="0">
+<label for="quickVideo">Choose clips</label><input type="file" id="quickVideo" accept="video/*" multiple>
+<p id="quickClips" role="status"></p>
+</div>
+<div data-quick-step="1" hidden><label for="quickRecipe">Recipe</label><select id="quickRecipe"></select></div>
+<div data-quick-step="2" hidden>
+<button type="button" id="quickSuggest">Suggest copy for empty fields</button>
+<div id="quickFields"></div>
+</div>
+<div data-quick-step="3" hidden>
+<p id="quickReview"></p>
+<div class="project-bar"><button type="button" id="quickPreview">Review preview</button><button type="button" id="quickExport" class="alt">Go to export</button></div>
+</div>
+<div class="quick-actions"><button type="button" id="quickBack" hidden>Back</button><button type="button" id="quickNext">Next</button></div>
+<p id="quickStatus" role="status"></p>
+</dialog>
 <div id="deleteDock" hidden aria-label="Delete drop zone">
  <strong id="deleteHint" role="status"></strong>
  <div><button type="button" id="deleteConfirm" hidden>Delete</button> <button type="button" id="deleteCancel" hidden>Cancel</button></div>
@@ -476,7 +525,7 @@ function switchBrand(id){
  if(!brandExists(id))return;
  preset=id;
  B={...defaultForBrand(preset),...profiles[preset]};
- fillBrand();applyBrand();saveBrand();refresh();
+ fillBrand();applyBrand();saveBrand();refresh();refreshProjects();
 }
 $("#brandPreset").onchange=e=>switchBrand(e.target.value);
 const brandForm=$("#brandAddFields"),brandStatus=$("#brandStatus");
@@ -683,7 +732,7 @@ function changedClips(time){
  if(clips.length)goTo(time??clipOffset(clips[clipIndex]));
  else{++seekToken;sourceClip=null;switching=false;position=0;video.removeAttribute("src");video.load();$("#pc").getContext("2d").clearRect(0,0,1080,1920)}
 }
-$("#vf").onchange=async e=>{
+async function importClips(e){
  const files=[...e.target.files];e.target.value="";
  if(!files.length||recording)return;
  e.target.disabled=true;const errors=[];
@@ -700,8 +749,10 @@ $("#vf").onchange=async e=>{
    clipIndex=first;$("#pre").src=clips[first].url;changedClips();suggestForClip(clips[first]);
   }
   $("#vmsg").textContent=errors.join(" ")||"Clips are ready. Select a clip to trim or adjust it.";
+ if(quickDialog.open){syncQuickEdit();$("#quickStatus").textContent=errors.join(" ")}
  }finally{e.target.disabled=recording}
-};
+}
+$("#vf").onchange=$("#quickVideo").onchange=importClips;
 $("#clipMenu").onchange=e=>selectClip(+e.target.value);
 for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"speed",clipZoom:"zoom",clipX:"x",clipY:"y",clipLook:"look",clipRotation:"rotation",clipFade:"fade",clipGain:"gain",clipBright:"brightness",clipContrast:"contrast",clipSat:"saturation",clipFlip:"flip"})){
  $("#"+id).onchange=e=>{
@@ -809,7 +860,7 @@ function gate(){const m=missing(),why=[];
  if(!$("#ok").checked)why.push("preview approval");
  $("#make").disabled=!!why.length||recording;
  const g=$("#gate");g.style.display=why.length?"block":"none";g.textContent="Still needed: "+why.join(", ")+".";}
-document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary,#clipIdeas")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
+document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary,#clipIdeas,#quickDialog,#projects")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
 $("#ok").onchange=()=>gate();
 $("#tl").onclick=e=>{const r=$("#tl").getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*projectLength())};
 $("#play").onclick=()=>{
@@ -1415,36 +1466,103 @@ function syncAudioPreview(t){
  }
 }
 const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","guides","mode"];
+let activeProject=null,projectIndexRequest=0;
 function draftDb(){
  return new Promise((resolve,reject)=>{
-  const request=indexedDB.open("kartopia-studio",1);
-  request.onupgradeneeded=()=>request.result.createObjectStore("drafts");
-  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+  const request=indexedDB.open("kartopia-studio",2);
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains("drafts"))db.createObjectStore("drafts");
+   if(!db.objectStoreNames.contains("projects"))db.createObjectStore("projects");
+  };
+  request.onsuccess=()=>{
+   request.result.onversionchange=()=>request.result.close();
+   resolve(request.result);
+  };
+  request.onerror=()=>reject(request.error);
+  request.onblocked=()=>reject(Error("Close other open copies of the editor, then try again."));
  });
 }
-async function draftOperation(write,data){
+async function projectTransaction(stores,write,request){
  const db=await draftDb();
  try{
   return await new Promise((resolve,reject)=>{
-   const tx=db.transaction("drafts",write?"readwrite":"readonly"),store=tx.objectStore("drafts");
-   const request=write?store.put(data,"current"):store.get("current");
-   tx.oncomplete=()=>resolve(request.result);tx.onerror=tx.onabort=()=>reject(tx.error);
+   const tx=db.transaction(stores,write?"readwrite":"readonly");
+   const read=request(tx);
+   tx.oncomplete=()=>resolve(typeof read==="function"?read():read?.result);
+   tx.onerror=tx.onabort=()=>reject(tx.error);
   });
  }finally{db.close()}
 }
-$("#saveDraft").onclick=async()=>{
+async function refreshProjects(wanted){
+ const ticket=++projectIndexRequest,filter=$("#projectBrand"),menu=$("#projectChoice"),previous=filter.value;
+ const brands=[...new Set([...Object.keys(brandDefaults),...Object.keys(profiles)])];
+ filter.replaceChildren(new Option("All brands",""),...brands.map(id=>{
+  const info={...defaultForBrand(id),...profiles[id]};
+  return new Option(info.handle||info.name||"Unnamed brand",id);
+ }));
+ filter.value=brands.includes(previous)?previous:"";
  try{
-  const fields=Object.fromEntries(draftFields.map(id=>{const control=$("#"+id);return [id,control.type==="checkbox"?control.checked:control.value]}));
-  const media=clips.map(({url,...item})=>item);
-  const audio=audioItems.map(({url,preview,starting,...item})=>item);
-  await draftOperation(true,{fields,clips:media,audio,captions,edits,recipe,brand:preset});
+  const {records,legacy}=await projectTransaction(["projects","drafts"],false,tx=>{
+   const records=tx.objectStore("projects").getAll(),legacy=tx.objectStore("drafts").getKey("current");
+   return ()=>({records:records.result,legacy:legacy.result});
+  });
+  if(ticket!==projectIndexRequest)return;
+  const selected=wanted??menu.value;
+  const options=records.filter(item=>!filter.value||item.brand===filter.value).sort((a,b)=>b.updated-a.updated).map(item=>{
+   const brand={...defaultForBrand(item.brand),...profiles[item.brand]};
+   return new Option(item.name+" · "+(brand.handle||brand.name||"Brand"),item.id);
+  });
+  if(legacy&&!filter.value)options.push(new Option("Previous draft","current"));
+  menu.replaceChildren(...(options.length?options:[new Option("No saved projects","")]));
+  if(options.some(option=>option.value===selected))menu.value=selected;
+  $("#loadDraft").disabled=!options.length||recording;
+ }catch(error){
+  if(ticket===projectIndexRequest)$("#draftStatus").textContent="Could not list projects. "+error.message;
+ }
+}
+function projectSnapshot(){
+ const fields=Object.fromEntries(draftFields.map(id=>{
+  const control=$("#"+id);return [id,control.type==="checkbox"?control.checked:control.value];
+ }));
+ return {
+  fields,clips:clips.map(({url,...item})=>item),audio:audioItems.map(({url,preview,starting,...item})=>item),
+  captions,edits,recipe,brand:preset,product:$("#ideaProduct").value,facts:$("#ideaFacts").value
+ };
+}
+async function saveProject(saveCopy){
+ if(recording)return;
+ const name=$("#projectName").value.trim()||clips[0]?.name.replace(/\.[^.]+$/,"").slice(0,60)||B.name+" project";
+ const existing=!saveCopy&&activeProject?.brand===preset?activeProject.id:null;
+ const id=existing||"project-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+ const info={id,name,brand:preset,updated:Date.now()};
+ const buttons=[$("#saveDraft"),$("#saveProjectCopy"),$("#loadDraft")];
+ buttons.forEach(button=>{button.disabled=true});
+ try{
+  const snapshot=projectSnapshot();
+  await projectTransaction(["projects","drafts"],true,tx=>{
+   tx.objectStore("projects").put(info,id);
+   tx.objectStore("drafts").put(snapshot,id);
+  });
+  activeProject=info;$("#projectName").value=name;
+  if($("#projectBrand").value&&$("#projectBrand").value!==preset)$("#projectBrand").value="";
   $("#draftStatus").textContent="Draft saved in this browser.";
  }catch(error){$("#draftStatus").textContent="Could not save the draft. "+error.message}
-};
-$("#loadDraft").onclick=async()=>{
+ finally{
+  $("#saveDraft").disabled=$("#saveProjectCopy").disabled=recording;
+  await refreshProjects(id);
+ }
+}
+async function reopenProject(){
+ if(recording)return;
+ const id=$("#projectChoice").value;
+ if(!id)return;
  try{
-  const draft=await draftOperation(false);
-  if(!draft){$("#draftStatus").textContent="No saved draft in this browser.";return}
+  const {draft,info}=await projectTransaction(["projects","drafts"],false,tx=>{
+   const draft=tx.objectStore("drafts").get(id),info=tx.objectStore("projects").get(id);
+   return ()=>({draft:draft.result,info:info.result});
+  });
+  if(!draft){$("#draftStatus").textContent="This project is no longer available.";return}
   const restoreItem=item=>{
    const url=URL.createObjectURL(item.file);mediaUrls.add(url);return {...item,url};
   };
@@ -1455,14 +1573,23 @@ $("#loadDraft").onclick=async()=>{
   for(const [id,value] of Object.entries(draft.fields)){
    const control=$("#"+id);if(control.type==="checkbox")control.checked=value;else control.value=value;
   }
+  $("#ideaProduct").value=draft.product||"";$("#ideaFacts").value=draft.facts||"";
   video.volume=Number($("#volume").value)/100;$("#mode").onchange({target:$("#mode")});
   if(draft.brand&&brandExists(draft.brand))switchBrand(draft.brand);
   recipe=draft.recipe;edits=draft.edits;undoStack.length=0;redoStack.length=0;activeScene=null;
-  audioIndex=clipIndex=captionIndex=0;
+  audioIndex=clipIndex=captionIndex=0;activeProject=info||null;
+  $("#projectName").value=info?.name||"";
   changedClips();syncCaptions();syncAudio();
+  if(clips.length)suggestForClip(clips[0]);
   $("#draftStatus").textContent="Draft reopened.";
+  syncQuickEdit();
  }catch(error){$("#draftStatus").textContent="Could not reopen the draft. "+error.message}
-};
+}
+$("#projectBrand").onchange=()=>refreshProjects();
+$("#saveDraft").onclick=()=>saveProject(false);
+$("#saveProjectCopy").onclick=()=>saveProject(true);
+$("#loadDraft").onclick=reopenProject;
+
 
 const exportMessage=$("#mmsg"),cancelButton=$("#cancelExport");
 let outputUrl;
@@ -1837,5 +1964,77 @@ ideaFill.onclick=()=>{
 
 
 
-refresh(false);syncClips();syncAudio();syncCaptions();requestAnimationFrame(previewFrame);
+const quickDialog=$("#quickDialog");
+let quickStep=0;
+const quickFields={
+ pname:"Product name",hook:"Hook",r0:"Reason 1",r1:"Reason 2",r2:"Reason 3",bef:"Before",aft:"After",
+ b0:"Box item 1",b1:"Box item 2",b2:"Box item 3",price:"Price",okP:"I verified the price on the shop page",
+ rate:"Star rating",okR:"I have a screenshot of the rating",cta:"Call to action"
+};
+function syncQuickEdit(){
+ if(!quickDialog.open)return;
+ const steps=["Add clips","Choose a recipe","Review your words","Review and export"];
+ $("#quickTitle").textContent=steps[quickStep];
+ $("#quickProgress").textContent="Step "+(quickStep+1)+" of "+steps.length;
+ for(const panel of quickDialog.querySelectorAll("[data-quick-step]"))panel.hidden=Number(panel.dataset.quickStep)!==quickStep;
+ $("#quickBack").hidden=quickStep===0;
+ $("#quickNext").hidden=quickStep===steps.length-1;
+ $("#quickNext").disabled=quickStep===0&&!clips.length;
+ $("#quickClips").textContent=clips.length?clips.length+" clip"+(clips.length===1?"":"s")+" ready.":"Choose a video from this device.";
+ $("#quickRecipe").value=recipe;
+ const missingFields=missing();
+ const review=quickStep===3;
+ $("#quickReview").textContent=review?R[recipe][0]+" · "+timeText(projectLength())+" · "+(missingFields.length?"Still needed: "+missingFields.join(", ")+".":"Ready to preview and approve."):"";
+ $("#quickExport").disabled=!!missingFields.length||!clips.length||recording;
+ if(quickStep!==2)return;
+ const holder=$("#quickFields");
+ holder.replaceChildren(...Object.entries(quickFields).flatMap(([id,label])=>{
+  const original=$("#"+id);
+  if(original.closest(".f")?.hidden)return [];
+  const group=document.createElement("label"),control=original.cloneNode();
+  control.id="quick-"+id;control.removeAttribute("name");control.disabled=false;
+  if(original.type==="checkbox"){
+   control.checked=original.checked;group.className="chk";group.append(control,document.createTextNode(label));
+  }else{
+   control.value=original.value;group.append(document.createTextNode(label),control);
+  }
+  control.oninput=()=>{
+   if(original.type==="checkbox")original.checked=control.checked;else original.value=control.value;
+   refresh();
+  };
+  return [group];
+ }));
+ $("#quickSuggest").hidden=recipe==="free";
+}
+function openQuickEdit(){
+ if(recording)return;
+ quickStep=clips.length?1:0;
+ quickDialog.showModal();syncQuickEdit();
+}
+for(const button of document.querySelectorAll("[data-open-quick]"))button.onclick=openQuickEdit;
+$("#quickClose").onclick=()=>quickDialog.close();
+$("#quickBack").onclick=()=>{quickStep=Math.max(0,quickStep-1);syncQuickEdit()};
+$("#quickNext").onclick=()=>{quickStep=Math.min(3,quickStep+1);syncQuickEdit()};
+$("#quickRecipe").replaceChildren(...Object.entries(R).map(([key,value])=>new Option(value[0],key)));
+$("#quickRecipe").onchange=e=>{
+ recipe=e.target.value;refresh();syncQuickEdit();
+};
+$("#quickSuggest").onclick=()=>{
+ $("#ideaFill").click();syncQuickEdit();
+ $("#quickStatus").textContent="Suggestions added where fields were empty. Review the wording and add any missing facts.";
+};
+function closeQuickForEditor(){
+ quickDialog.close();
+ if(phoneLayout.matches)showPhoneSetup(false);
+}
+$("#quickPreview").onclick=()=>{
+ closeQuickForEditor();$("#studio").scrollIntoView({block:"start"});
+};
+$("#quickExport").onclick=()=>{
+ closeQuickForEditor();
+ if(phoneLayout.matches)$("#phoneExport").click();
+ else $("#publishPanel").scrollIntoView({block:"start"});
+};
+
+refresh(false);syncClips();syncAudio();syncCaptions();refreshProjects();requestAnimationFrame(previewFrame);
 </script></body></html>
