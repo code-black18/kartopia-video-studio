@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="night"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kartopia PH Video Studio v4 Beta</title>
 <script>
 try {
@@ -102,12 +102,109 @@ button.alt[hidden]{display:none}
 #promptText{width:100%;resize:vertical;min-height:165px;padding:12px;border-radius:10px;font:inherit;background:#17121f;color:#fff;border:1px solid #665676}
 [data-theme=day] #promptText{background:#fff;color:#21182d;border-color:#a791bd}
 #promptStatus,#brandStatus{min-height:1.4em}
+.mobile-only,.mobile-header,.mobile-toolbar,.mobile-inspector-head,.mobile-time-ruler,.emoji-lane,.mobile-playhead,.phone-preview-actions{display:none}
+@media(max-width:680px){
+ :root{--phone-bg:#242127;--phone-panel:#312d35;--phone-lane:#38333e;--phone-line:#51495b;--phone-text:#fff8ff;--phone-muted:#d2c6d8;--phone-accent:#ffd64a;--phone-track-label:44px}
+ [data-theme=day]{--phone-bg:#f6f0f9;--phone-panel:#fff;--phone-lane:#eae0ef;--phone-line:#c5b4cf;--phone-text:#291a31;--phone-muted:#614b6b}
+ body{background:var(--phone-bg);color:var(--phone-text);font-size:16px}
+ body>header{display:none}
+ main{max-width:none;padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+ .mobile-header{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:6px 0 3px}
+ .mobile-header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+ .mobile-header .mobile-brand{display:flex;min-width:0;align-items:center;gap:6px}
+ .mobile-header .mobile-brand img{width:31px;height:31px;object-fit:contain;border-radius:7px;background:#5932a3}
+ .mobile-header button,.phone-preview-actions button{min-height:44px;padding:6px 10px;font-size:13px;border-radius:8px}
+ .mobile-header button:first-of-type{background:var(--phone-lane);color:var(--phone-text)}
+ .mobile-header button.alt{background:var(--phone-accent);color:#2f2341}
+ #projectSetup{display:none}
+ .show-project #projectSetup{display:block;margin-top:9px}
+ .show-project #studio{display:none}
+ .show-project .mobile-toolbar{display:none}
+ #studio{background:transparent;border:0;margin:0;padding:0;border-radius:0;min-width:0}
+ #studio>h2{display:none}
+ #studio>.editor{display:block}
+ #studio .preview-column{min-width:0}
+ .phone-preview-actions{display:flex;justify-content:center;align-items:center;gap:2px;margin:0}
+ .phone-preview-actions button{background:transparent;color:var(--phone-text);min-width:44px;font-size:20px}
+ .phone-preview-actions button:disabled{opacity:.38}
+ .phone-preview-actions button[aria-pressed=true]{color:#482178;background:var(--phone-accent)}
+ .preview-frame{position:relative;display:grid;place-items:center;margin:0 auto}
+ #pc{display:block;width:min(49vw,calc(38.5svh * .5625),210px);height:auto;aspect-ratio:9/16;margin:0 auto;border-radius:10px;background:#17141c}
+ #phoneAddClip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;min-height:44px;background:var(--phone-accent);color:#2f2341}
+ #phoneAddClip[hidden]{display:none}
+ #deleteHighlight{width:auto;max-width:100%;min-height:44px;margin:3px auto 0;padding:4px 10px;font-size:12px}
+ #deleteHighlight:disabled{display:none}
+ .playback{display:flex;align-items:center;justify-content:center;gap:2px;margin:0}
+ .playback button{min-width:44px;min-height:44px;padding:3px 6px;background:transparent;color:var(--phone-text)}
+ .playback button:disabled{opacity:.35;color:var(--phone-text)}
+ .playback output{padding-left:4px;font-size:12px;color:var(--phone-muted);letter-spacing:-.1px}
+ #seek{display:block;min-height:30px!important;margin:0 0 2px;accent-color:var(--phone-accent)}
+ .timeline-stack{position:relative;display:flex;flex-direction:column;gap:4px;margin-top:3px}
+ .timeline-lane{display:grid;grid-template-columns:var(--phone-track-label) minmax(0,1fr);align-items:center;min-width:0}
+ .timeline-lane>.lane-label{font-size:11px;font-weight:650;color:var(--phone-muted);margin:0}
+ .mobile-time-ruler{display:flex;justify-content:space-between;margin-left:var(--phone-track-label);font-size:10px;color:var(--phone-muted);font-variant-numeric:tabular-nums;min-height:14px}
+ .mobile-time-ruler button{padding:0;border-radius:2px;min-height:16px!important;background:transparent;color:inherit;font-size:10px}
+ .mobile-playhead{display:block;position:absolute;top:17px;bottom:0;left:var(--phone-track-label);width:2px;background:var(--phone-text);opacity:.9;pointer-events:none;z-index:1}
+ .mobile-playhead[hidden]{display:none}
+ #clipTrack,#tl,.timed-track{min-width:0;background:var(--phone-lane);border-radius:6px}
+ #clipTrack{gap:2px;min-height:31px;padding:0;overflow:hidden}
+ #clipTrack button{flex-basis:0;min-width:0;max-width:none;padding:0 5px;min-height:31px;font-size:10px;font-weight:700;border-radius:5px;background:#b9a994;color:#211827;touch-action:manipulation}
+ #clipTrack button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--phone-accent)}
+ #timelineScroll{overflow:visible}
+ #tl{height:30px;margin:0}
+ #tl div{font-size:10px;border-right:1px solid var(--phone-bg)}
+ #tl #mk{display:none}
+ .timed-track{min-height:29px}
+ .timed-track button{max-width:100%;font-size:10px;padding:0 4px;height:28px;min-height:0!important}
+ #emojiTrack button{background:var(--phone-accent);color:#312439;text-align:center}
+ .timed-track:empty{height:28px!important}
+ .caption-lane.is-empty{display:none}
+ #pmsg:empty{display:none}
+ #pmsg .msg{font-size:12px;margin:6px 0;padding:6px}
+ #studio>.chk{display:none}
+ .mobile-toolbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin:8px 0 0;padding:4px 1px max(1px,env(safe-area-inset-bottom,0px));position:sticky;bottom:0;z-index:4;color:var(--phone-text);background:var(--phone-bg);border-top:1px solid var(--phone-line)}
+ .mobile-toolbar button{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:50px;padding:2px;background:transparent;color:var(--phone-text);font-size:10px;border-radius:6px}
+ .mobile-toolbar button span{font-size:19px;line-height:23px;color:var(--phone-accent)}
+ [data-theme=day] .mobile-toolbar button span{color:#6836a1}
+ .mobile-toolbar button[aria-expanded=true]{background:var(--phone-lane)}
+ .mobile-inspector{display:none}
+ .mobile-inspector.is-open{display:block;position:fixed;z-index:6;left:max(6px,env(safe-area-inset-left,0px));right:max(6px,env(safe-area-inset-right,0px));bottom:calc(65px + env(safe-area-inset-bottom,0px));max-height:min(51dvh,390px);overflow:auto;overscroll-behavior:contain;background:var(--phone-panel);color:var(--phone-text);border:1px solid var(--phone-line);border-radius:13px;padding:10px;box-shadow:0 -8px 30px #0005}
+ .mobile-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-10px;z-index:2;background:var(--phone-panel);border-bottom:1px solid var(--phone-line);padding:3px 0}
+ .mobile-inspector-head button{padding:5px 10px;min-height:44px}
+ .mobile-inspector .tool-tabs{display:none}
+ .mobile-inspector [data-tool-group][hidden]{display:none!important}
+ .mobile-inspector input:not([type=radio]),.mobile-inspector select,.mobile-inspector button{font-size:16px;min-height:44px}
+ .mobile-inspector .controls>label{min-width:0;overflow-wrap:anywhere}
+ #projectSetup .phone-setup-actions{display:flex;gap:6px;margin:0 0 10px}
+ #projectSetup select,#projectSetup input[type=text],#projectSetup textarea{font-size:16px}
+ .mobile-only{display:initial}
+ #phoneApproval{display:flex}
+ #publishPanel{display:none}
+ .show-publish #publishPanel{display:block}
+ #phoneBackExport{display:inline-block}
+}
+.playback{justify-content:center}.playback output{font-variant-numeric:tabular-nums}
+@media(max-width:680px){
+ #studio{display:flex;flex-direction:column;min-height:calc(100svh - 62px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+ .mobile-toolbar{margin-top:auto}
+ .seek-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mobile-inspector[data-phone-settings] .tool-panel{display:none}
+ .mobile-inspector:not([data-phone-settings]) .mode-control{display:none}
+}
+
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <div class="view-control"><label for="theme">View</label>
 <select id="theme"><option value="day">Day</option><option value="night">Night</option></select></div>
 </header>
 <main>
+<div class="mobile-header">
+ <div class="mobile-brand"><img id="phoneLogo" alt="" hidden><strong id="phoneBrand">Kartopia PH</strong></div>
+ <button type="button" id="phoneProject" aria-expanded="false" aria-controls="projectSetup">Project</button>
+ <button type="button" id="phoneExport" class="alt">Export</button>
+</div>
+<div id="projectSetup">
+ <div class="phone-setup-actions mobile-only"><button type="button" id="phoneBackSetup">Back to editor</button><button type="button" id="phoneTheme">Day view</button></div>
 <section aria-label="Project draft"><div class="project-bar"><button id="saveDraft" type="button">Save draft</button><button id="loadDraft" type="button">Reopen draft</button></div><div id="draftStatus" role="status">Drafts are stored on this device.</div></section>
 
 <section id="brand"><h2>My brand</h2>
@@ -144,7 +241,7 @@ button.alt[hidden]{display:none}
 </details></section>
 <section><h2><b>1</b>Pick a recipe</h2><div class="grid" id="recipes"></div></section>
 
-<section><h2><b>2</b>Add product clips</h2>
+<section id="clipImport"><h2><b>2</b>Add product clips</h2>
 <input type="file" id="vf" accept="video/*" multiple><div id="vmsg"></div>
 <video id="pre" hidden playsinline></video></section>
 
@@ -162,20 +259,38 @@ button.alt[hidden]{display:none}
 <div class="f" data-u="pf,ba,r3,un,pp"><label>Call to action</label><input type="text" id="cta" maxlength="40" placeholder="Tap the link in bio"></div>
 <div class="msg">The line "Affiliate link. I may earn a commission." is added to every call to action. It can't be removed.</div></section>
 
+</div>
 <section id="studio"><h2><b>4</b>Edit and approve</h2>
-<div class="editor"><div>
-<canvas id="pc" width="1080" height="1920"></canvas>
+<div class="editor"><div class="preview-column">
+<div class="phone-preview-actions" aria-label="Preview tools">
+ <button type="button" id="phoneUndo" aria-label="Undo scene edit" disabled>↶</button>
+ <button type="button" id="phoneRedo" aria-label="Redo scene edit" disabled>↷</button>
+ <button type="button" id="phoneGuides" aria-label="Toggle safe-area guides" aria-pressed="false">⌗</button>
+ <button type="button" id="phoneSettings" aria-label="Open editor settings">⚙</button>
+</div>
+<div class="preview-frame"><canvas id="pc" width="1080" height="1920"></canvas>
+<button type="button" id="phoneAddClip" class="mobile-only">＋ Add clips</button></div>
 <button type="button" id="deleteHighlight" disabled>Delete highlight · or drag here</button>
-<div class="row" style="justify-content:center"><button id="play" type="button">▶ Play preview</button></div>
-<label for="seek">Timeline <output id="time">0:00.0 / 0:00.0</output></label>
-<input type="range" id="seek" min="0" max="0" step="any" value="0" disabled>
-<div class="row"><button type="button" id="backFrame" aria-label="Back one frame at 30 fps">−1 frame</button><button type="button" id="nextFrame" aria-label="Forward one frame at 30 fps">+1 frame</button></div>
-<label>Clip track</label><div id="clipTrack" aria-label="Clip track"></div>
-<label>Recipe scenes</label><div id="timelineScroll"><div id="tl"></div></div>
-<label>Captions</label><div class="timed-track" id="captionTrack" aria-label="Caption track"></div>
-<label>Audio</label><div class="timed-track" id="audioTrack" aria-label="Audio track"></div><div id="pmsg"></div></div>
-<div>
-<label for="mode">Editing mode</label><select id="mode"><option>Beginner</option><option>Advanced</option></select>
+<div class="playback row">
+ <button id="backFrame" type="button" aria-label="Back one frame at 30 fps">⏮</button>
+ <button id="play" type="button" aria-label="Play preview">▶</button>
+ <button id="nextFrame" type="button" aria-label="Forward one frame at 30 fps">⏭</button>
+ <output id="time">0:00.0 / 0:00.0</output>
+</div>
+<label for="seek" class="seek-label">Timeline</label>
+<input type="range" id="seek" aria-label="Timeline position" min="0" max="0" step="any" value="0" disabled>
+<div class="timeline-stack">
+ <div class="mobile-time-ruler" id="phoneRuler" aria-label="Timeline time marks"></div>
+ <div class="timeline-lane"><span class="lane-label">Video</span><div id="clipTrack" aria-label="Clip track"></div></div>
+ <div class="timeline-lane"><span class="lane-label">Text</span><div id="timelineScroll"><div id="tl"></div></div></div>
+ <div class="timeline-lane caption-lane is-empty"><span class="lane-label">Caption</span><div class="timed-track" id="captionTrack" aria-label="Caption track"></div></div>
+ <div class="timeline-lane emoji-lane"><span class="lane-label">Emoji</span><div class="timed-track" id="emojiTrack" aria-label="Emoji track"></div></div>
+ <div class="timeline-lane"><span class="lane-label">Audio</span><div class="timed-track" id="audioTrack" aria-label="Audio track"></div></div>
+ <div class="mobile-playhead" id="phonePlayhead" hidden></div>
+</div><div id="pmsg"></div></div>
+<div class="mobile-inspector" id="phoneInspector">
+<div class="mobile-inspector-head"><strong id="phoneInspectorTitle">Edit</strong><button type="button" id="phoneCloseInspector">Done</button></div>
+<div class="mode-control"><label for="mode">Editing mode</label><select id="mode"><option>Beginner</option><option>Advanced</option></select></div>
 <div class="tool-tabs" role="tablist" aria-label="Editing tools">
 <button type="button" role="tab" id="tabClip" aria-selected="true" aria-controls="panelClip">Clip</button>
 <button type="button" role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Text</button>
@@ -185,22 +300,22 @@ button.alt[hidden]{display:none}
 <div class="tool-panel" id="panelClip" role="tabpanel" aria-labelledby="tabClip">
 <label for="clipMenu">Selected clip</label><select id="clipMenu"></select>
 <div class="controls">
-<label>Trim start (s)<input id="clipIn" type="number" min="0" step=".01"></label>
-<label>Trim end (s)<input id="clipOut" type="number" min="0" step=".01"></label>
-<label>Speed<select id="clipSpeed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
-<label>Zoom<input id="clipZoom" type="range" min="100" max="230"></label>
-<label>Crop X<input id="clipX" type="range" min="0" max="100"></label>
-<label>Crop Y<input id="clipY" type="range" min="0" max="100"></label>
-<label>Rotate<select id="clipRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
-<label>Look<select id="clipLook"><option value="none">Original</option><option value="warm">Warm</option><option value="mono">Black and white</option><option value="vivid">Vivid</option></select></label>
-<label>Transition in<select id="clipFade"><option value="cut">Cut</option><option value="black">Fade from black</option><option value="white">Fade from white</option><option value="slide">Slide in</option></select></label>
-<label>Clip volume<input id="clipGain" type="range" min="0" max="100"></label>
-<label>Brightness<input id="clipBright" type="range" min="50" max="150"></label>
-<label>Contrast<input id="clipContrast" type="range" min="50" max="150"></label>
-<label>Saturation<input id="clipSat" type="range" min="0" max="200"></label>
-<label>Mirror<select id="clipFlip"><option value="0">Off</option><option value="1">Horizontal</option></select></label>
+<div data-tool-group="edit"><label>Trim start (s)<input id="clipIn" type="number" min="0" step=".01"></label></div>
+<div data-tool-group="edit"><label>Trim end (s)<input id="clipOut" type="number" min="0" step=".01"></label></div>
+<div data-tool-group="edit"><label>Speed<select id="clipSpeed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
+<div data-tool-group="effects"><label>Zoom<input id="clipZoom" type="range" min="100" max="230"></label></div>
+<div data-tool-group="effects"><label>Crop X<input id="clipX" type="range" min="0" max="100"></label></div>
+<div data-tool-group="effects"><label>Crop Y<input id="clipY" type="range" min="0" max="100"></label></div>
+<div data-tool-group="effects"><label>Rotate<select id="clipRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label></div>
+<div data-tool-group="effects"><label>Look<select id="clipLook"><option value="none">Original</option><option value="warm">Warm</option><option value="mono">Black and white</option><option value="vivid">Vivid</option></select></label></div>
+<div data-tool-group="effects"><label>Transition in<select id="clipFade"><option value="cut">Cut</option><option value="black">Fade from black</option><option value="white">Fade from white</option><option value="slide">Slide in</option></select></label></div>
+<div data-tool-group="edit"><label>Clip volume<input id="clipGain" type="range" min="0" max="100"></label></div>
+<div data-tool-group="effects"><label>Brightness<input id="clipBright" type="range" min="50" max="150"></label></div>
+<div data-tool-group="effects"><label>Contrast<input id="clipContrast" type="range" min="50" max="150"></label></div>
+<div data-tool-group="effects"><label>Saturation<input id="clipSat" type="range" min="0" max="200"></label></div>
+<div data-tool-group="effects"><label>Mirror<select id="clipFlip"><option value="0">Off</option><option value="1">Horizontal</option></select></label></div>
 </div>
-<div class="project-bar"><button type="button" id="clipSplit">Split at playhead</button><button type="button" id="clipDuplicate">Duplicate</button><button type="button" id="clipEarlier">Move earlier</button><button type="button" id="clipLater">Move later</button><button type="button" id="clipRemove">Delete clip</button></div>
+<div class="project-bar" data-tool-group="edit"><button type="button" id="clipSplit">Split at playhead</button><button type="button" id="clipDuplicate">Duplicate</button><button type="button" id="clipEarlier">Move earlier</button><button type="button" id="clipLater">Move later</button><button type="button" id="clipRemove">Delete clip</button></div>
 </div>
 <div class="tool-panel" id="panelText" role="tabpanel" aria-labelledby="tabText" hidden>
 <button type="button" id="captionAdd">Add caption at playhead</button>
@@ -222,14 +337,14 @@ button.alt[hidden]{display:none}
 <div class="tool-panel" id="panelOverlay" role="tabpanel" aria-labelledby="tabOverlay" hidden>
 <fieldset><legend>Scene overlays</legend>
 <label for="scene">Scene</label><select id="scene" disabled></select>
-<label for="highlight">Product highlight</label>
-<select id="highlight" aria-describedby="overlayHint"><option value="">None</option><option value="circle">Circle</option><option value="arrow">Arrow</option></select>
-<p id="overlayHint" role="status"></p>
-<div class="controls" id="highlightStyle" hidden>
+<label for="highlight" data-tool-group="shapes">Product highlight</label>
+<select id="highlight" data-tool-group="shapes" aria-describedby="overlayHint"><option value="">None</option><option value="circle">Circle</option><option value="arrow">Arrow</option></select>
+<p id="overlayHint" data-tool-group="shapes" role="status"></p>
+<div data-tool-group="shapes"><div class="controls" id="highlightStyle" hidden>
 <label>Highlight color <input id="highlightColor" type="color"></label>
 <label>Highlight rotation <input id="highlightRotation" type="range" min="-180" max="180" value="0"></label>
-</div>
-<label for="emoji">Emoji</label><input id="emoji" type="text" maxlength="24" placeholder="🔥">
+</div></div>
+<label for="emoji" data-tool-group="emoji">Emoji</label><input id="emoji" data-tool-group="emoji" type="text" maxlength="24" placeholder="🔥">
 </fieldset>
 <label for="target">Drag in preview or adjust with sliders</label>
 <select id="target"><option value="text">Scene text</option><option value="emoji">Emoji</option><option value="highlight">Product highlight</option></select>
@@ -246,9 +361,18 @@ button.alt[hidden]{display:none}
 <div id="timingMessage" role="status"></div>
 </div>
 </div></div></div>
-<label class="chk"><input type="checkbox" id="ok">I watched the preview and every word is true</label></section>
+<div class="mobile-toolbar" role="group" aria-label="Mobile editor tools">
+ <button type="button" data-phone-tool="edit" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">✂</span>Edit</button>
+ <button type="button" data-phone-tool="text" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">T</span>Text</button>
+ <button type="button" data-phone-tool="emoji" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">☺</span>Emoji</button>
+ <button type="button" data-phone-tool="audio" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">♫</span>Audio</button>
+ <button type="button" data-phone-tool="effects" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">✦</span>Effects</button>
+ <button type="button" data-phone-tool="shapes" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">○</span>Shapes</button>
+</div>
+<label class="chk" id="previewApproval"><input type="checkbox" id="ok">I watched the preview and every word is true</label></section>
 
-<section><h2><b>5</b>Make my video</h2>
+<section id="publishPanel"><h2><b>5</b>Make my video</h2>
+<button type="button" id="phoneBackExport" class="mobile-only">Back to editor</button><div id="phoneApproval"></div>
 <button id="make" type="button" disabled>Export video</button> <button id="cancelExport" type="button" class="alt" hidden>Cancel export</button>
 <div id="gate" class="msg" style="display:none"></div>
 <div id="bar" style="display:none"><i></i></div><div id="mmsg"></div>
@@ -287,7 +411,7 @@ let B={...defaultForBrand(preset),...profiles[preset]};
 const logoImg=new Image();
 const lum=h=>{const n=parseInt(h.slice(1),16),f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const rt=h=>lum(h)>.4?"#1a1a1a":"#ffffff";
-function applyBrand(){const r=document.documentElement.style;r.setProperty("--c1",B.c1);r.setProperty("--c2",B.c2);r.setProperty("--t1",rt(B.c1));r.setProperty("--t2",rt(B.c2));r.setProperty("--f",FONTS[B.font]);logoImg.src=B.logo||"";$("#logoPrev").src=B.logo||"";}
+function applyBrand(){syncPhoneBrand();const r=document.documentElement.style;r.setProperty("--c1",B.c1);r.setProperty("--c2",B.c2);r.setProperty("--t1",rt(B.c1));r.setProperty("--t2",rt(B.c2));r.setProperty("--f",FONTS[B.font]);logoImg.src=B.logo||"";$("#logoPrev").src=B.logo||"";}
 function saveBrand(){
  profiles[preset]=B;
  try{localStorage.setItem("kpStudioBrands",JSON.stringify({preset,profiles}))}catch{}
@@ -439,7 +563,7 @@ function clipAtTime(time){
 function stopPreview(){
  playing=false;video.pause();
  for(const item of audioItems)item.preview.pause();
- $("#play").textContent="▶ Play preview";
+ $("#play").textContent="▶";$("#play").setAttribute("aria-label","Play preview");
 }
 let seekQueue=Promise.resolve();
 function goTo(time,resume=false){
@@ -485,6 +609,7 @@ async function readAsset(file,kind){
  finally{media.removeAttribute("src");media.load()}
 }
 function syncClips(){
+ $("#phoneAddClip").hidden=clips.length>0||recording;
  const menu=$("#clipMenu"),clip=clips[clipIndex];
  menu.replaceChildren(...clips.map((item,index)=>new Option((index+1)+". "+item.name,index)));
  menu.value=clipIndex;
@@ -525,6 +650,7 @@ $("#vf").onchange=async e=>{
    }catch(error){errors.push(file.name+" · "+error.message)}
   }
   if(clips.length>first){
+   if(phoneLayout.matches)showPhoneSetup(false);
    clipIndex=first;$("#pre").src=clips[first].url;changedClips();
   }
   $("#vmsg").textContent=errors.join(" ")||"Clips are ready. Select a clip to trim or adjust it.";
@@ -622,14 +748,14 @@ function refresh(reset){
   });
   const mk=document.createElement("i");mk.id="mk";tl.appendChild(mk);
  }
- syncEditor();
+ syncEditor();syncPhoneTimeline();
  $("#pmsg").innerHTML=PL.err?'<div class="msg err">'+PL.err+"</div>":PL.notes.map(n=>'<div class="msg">'+n+"</div>").join("");
  gate();
 }
 function gate(){const m=missing(),why=[];
  if(PL.err)why.push("a video that is long enough");
  m.forEach(x=>why.push(x));
- if(!$("#ok").checked)why.push("the tick box in step 4");
+ if(!$("#ok").checked)why.push("preview approval");
  $("#make").disabled=!!why.length||recording;
  const g=$("#gate");g.style.display=why.length?"block":"none";g.textContent="Still needed: "+why.join(", ")+".";}
 document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
@@ -639,7 +765,7 @@ $("#play").onclick=()=>{
  if(!clips.length||recording)return;
  if(playing){stopPreview();return}
  const time=projectTime();playing=true;
- $("#play").textContent="⏸ Pause preview";
+ $("#play").textContent="⏸";$("#play").setAttribute("aria-label","Pause preview");
  goTo(time>=projectLength()-.02?0:time,true);
 };
 
@@ -751,6 +877,7 @@ function previewFrame(){
  syncAudioPreview(time);
  syncClock();
  const mark=$("#mk"),duration=projectLength();
+ syncPhonePlayhead(time,duration);
  if(mark&&duration)mark.style.left=(time/duration*100)+"%";
  requestAnimationFrame(previewFrame);
 }
@@ -777,6 +904,7 @@ function syncPosition(){
  positionIds.forEach((id,i)=>{$("#"+id).value=position[["x","y","size"][i]]});
  $("#undo").disabled=recording||!undoStack.length;
  $("#redo").disabled=recording||!redoStack.length;
+ $("#phoneUndo").disabled=$("#undo").disabled;$("#phoneRedo").disabled=$("#redo").disabled;
 }
 function syncEditor(){
  const seek=$("#seek"),scenes=PL.segs||[];
@@ -837,6 +965,7 @@ for(const [id,key] of [["emoji","symbol"],["highlight","shape"]]){
   const edit=editFor(seg);
   edit[key]=e.target.value;
   edits[seg.key]=edit;
+  syncPhoneTimeline();
   if(edit[key])$("#target").value=key==="symbol"?"emoji":"highlight";
   selectScene(seg);
  };
@@ -1025,8 +1154,9 @@ function syncCaptions(){
   if(caption)control.value=typeof caption[key]==="number"?+caption[key].toFixed(3):caption[key];
  }
  $("#captionRemove").disabled=!caption||recording;
+ $("#captionTrack").closest(".caption-lane").classList.toggle("is-empty",!captions.length);
  drawTimedTrack("captionTrack",captions,index=>{
-  $("#tabText").click();$("#captionMenu").value=index;$("#captionMenu").onchange({target:$("#captionMenu")});
+  if(phoneLayout.matches)openPhoneTool("text");else $("#tabText").click();$("#captionMenu").value=index;$("#captionMenu").onchange({target:$("#captionMenu")});
  });
 }
 $("#captionAdd").onclick=()=>{
@@ -1071,8 +1201,12 @@ function syncAudio(){
   const control=$("#"+id);control.disabled=!item||recording;if(item)control.value=+item[key].toFixed(3);
  }
  $("#audioRemove").disabled=!item||recording;
- drawTimedTrack("audioTrack",audioItems,index=>{
-  $("#tabAudio").click();audioIndex=index;syncAudio();seekTo(audioItems[index].start);
+ const mobileOriginal=phoneLayout.matches&&projectLength()>0;
+ const layers=mobileOriginal?[{name:"Original audio",start:0,end:projectLength()},...audioItems]:audioItems;
+ drawTimedTrack("audioTrack",layers,index=>{
+  if(mobileOriginal&&index===0){openPhoneTool("audio");$("#volume").focus({preventScroll:true});return}
+  if(mobileOriginal)index--;
+  if(phoneLayout.matches)openPhoneTool("audio");else $("#tabAudio").click();audioIndex=index;syncAudio();seekTo(audioItems[index].start);
  });
 }
 async function addAudio(file){
@@ -1376,7 +1510,121 @@ $("#usePromptLine").onclick=()=>{
  field.value=line;refresh();promptStatus.textContent="Added to "+(entry.kind==="hookBank"?"the hook.":"the call to action.");
 };
 listPrompts();
-
+const phoneLayout=matchMedia("(max-width:680px)");
+const phoneInspector=$("#phoneInspector"),phoneTitle=$("#phoneInspectorTitle"),phoneApproval=$("#previewApproval");
+const phoneTools={
+ edit:{tab:"Clip",title:"Edit clip"},text:{tab:"Text",title:"Text and captions"},
+ emoji:{tab:"Overlay",title:"Emoji",target:"emoji"},audio:{tab:"Audio",title:"Audio"},
+ effects:{tab:"Clip",title:"Clip effects"},shapes:{tab:"Overlay",title:"Shapes",target:"highlight"},
+ settings:{tab:"Clip",title:"Editor settings"}
+};
+let phoneTool="",lastPhoneButton;
+function syncPhoneBrand(){
+ const name=$("#phoneBrand"),logo=$("#phoneLogo");
+ name.textContent=B.name||B.handle||"Kartopia";
+ logo.hidden=!B.logo;
+ if(B.logo&&logo.getAttribute("src")!==B.logo)logo.src=B.logo;
+ if(!B.logo)logo.removeAttribute("src");
+}
+function closePhoneTool(restoreFocus=false){
+ phoneInspector.classList.remove("is-open");
+ phoneInspector.removeAttribute("data-phone-settings");
+ for(const button of document.querySelectorAll("[data-phone-tool]"))button.setAttribute("aria-expanded","false");
+ phoneTool="";
+ if(restoreFocus)lastPhoneButton?.focus({preventScroll:true});
+}
+function openPhoneTool(tool,button){
+ if(!phoneLayout.matches||document.body.classList.contains("show-project"))return;
+ const item=phoneTools[tool];
+ if(!item)return;
+ if(button&&phoneTool===tool){closePhoneTool(true);return}
+ lastPhoneButton=button||document.querySelector('[data-phone-tool="'+tool+'"]');
+ phoneTool=tool;phoneTitle.textContent=item.title;
+ $("#tab"+item.tab).click();
+ phoneInspector.toggleAttribute("data-phone-settings",tool==="settings");
+ for(const control of phoneInspector.querySelectorAll("[data-tool-group]"))control.hidden=control.dataset.toolGroup!==tool;
+ for(const tab of document.querySelectorAll("[data-phone-tool]"))tab.setAttribute("aria-expanded",String(tab.dataset.phoneTool===tool));
+ if(item.target){$("#target").value=item.target;syncPosition()}
+ phoneInspector.classList.add("is-open");
+ phoneInspector.scrollTop=0;
+ if(button)$("#phoneCloseInspector").focus({preventScroll:true});
+}
+function showPhoneSetup(show){
+ if(!phoneLayout.matches)return;
+ closePhoneTool();
+ document.body.classList.toggle("show-project",show);
+ $("#phoneProject").setAttribute("aria-expanded",String(show));
+ $("#phoneProject").textContent=show?"Editor":"Project";
+ if(show)document.body.classList.remove("show-publish");
+ window.scrollTo(0,0);
+}
+function syncPhoneMode(){
+ closePhoneTool();
+ for(const control of phoneInspector.querySelectorAll("[data-tool-group]"))control.hidden=false;
+ if(phoneLayout.matches)$("#phoneApproval").append(phoneApproval);
+ else{
+  $("#studio").append(phoneApproval);
+  document.body.classList.remove("show-project","show-publish");
+ }
+}
+phoneLayout.addEventListener("change",()=>{syncPhoneMode();syncAudio()});
+$("#phoneProject").onclick=()=>showPhoneSetup(!document.body.classList.contains("show-project"));
+$("#phoneBackSetup").onclick=()=>showPhoneSetup(false);
+$("#phoneAddClip").onclick=()=>{
+ showPhoneSetup(true);
+ $("#clipImport").scrollIntoView({block:"start"});
+ $("#vf").click();
+};
+$("#phoneUndo").onclick=()=>$("#undo").click();
+$("#phoneRedo").onclick=()=>$("#redo").click();
+$("#phoneGuides").onclick=()=>$("#guides").click();
+$("#guides").addEventListener("change",()=>syncPhoneGuides());
+function syncPhoneGuides(){
+ $("#phoneGuides").setAttribute("aria-pressed",String($("#guides").checked));
+}
+$("#phoneSettings").onclick=e=>openPhoneTool("settings",e.currentTarget);
+$("#phoneCloseInspector").onclick=()=>closePhoneTool(true);
+for(const button of document.querySelectorAll("[data-phone-tool]")){
+ button.onclick=()=>openPhoneTool(button.dataset.phoneTool,button);
+}
+function syncPhoneTheme(){$("#phoneTheme").textContent=view.value==="night"?"Day view":"Night view"}
+$("#phoneTheme").onclick=()=>{view.value=view.value==="night"?"day":"night";view.onchange();syncPhoneTheme()};
+$("#phoneExport").onclick=()=>{
+ showPhoneSetup(false);
+ document.body.classList.add("show-publish");
+ $("#publishPanel").scrollIntoView({block:"start"});
+};
+$("#phoneBackExport").onclick=()=>{
+ document.body.classList.remove("show-publish");
+ $("#phoneExport").focus({preventScroll:true});window.scrollTo(0,0);
+};
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&phoneTool){event.preventDefault();closePhoneTool(true)}
+});
+function syncPhoneTimeline(){
+ const ruler=$("#phoneRuler"),duration=PL.D||0;
+ if(ruler.dataset.duration!==String(duration)){
+  ruler.dataset.duration=String(duration);
+  ruler.replaceChildren(...Array.from({length:5},(_,index)=>{
+   const value=duration*index/4,button=document.createElement("button");
+   button.type="button";button.textContent=value>=60?timeText(value):+(value.toFixed(1))+"s";
+   button.disabled=!duration||recording;button.onclick=()=>seekTo(value);return button;
+  }));
+ }
+ const emoji=(PL.segs||[]).flatMap(seg=>{
+  const symbol=editFor(seg).symbol;
+  return symbol?[{text:symbol,start:seg.a,end:seg.b,scene:seg}]:[];
+ });
+ drawTimedTrack("emojiTrack",emoji,index=>{openPhoneTool("emoji");selectScene(emoji[index].scene)});
+ syncPhoneGuides();
+}
+function syncPhonePlayhead(time,duration){
+ if(!phoneLayout.matches)return;
+ const line=$("#phonePlayhead"),percent=duration?Math.max(0,Math.min(1,time/duration)):0;
+ line.hidden=!duration;
+ if(duration)line.style.left="calc(var(--phone-track-label) * "+(1-percent)+" + "+(percent*100)+"% - "+(percent*2)+"px)";
+}
+syncPhoneMode();syncPhoneBrand();syncPhoneTheme();
 
 refresh(false);syncClips();syncAudio();syncCaptions();requestAnimationFrame(previewFrame);
 </script></body></html>
