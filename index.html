@@ -290,6 +290,11 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 #promptSearch{width:100%}
 #promptSelections{margin-top:8px;max-height:min(44dvh,330px)}
 #promptAdvanced{margin:12px 0}
+#postHashtags{margin-top:18px;padding:12px;border:1px solid var(--muted);border-radius:9px}
+#postHashtags textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--muted);border-radius:8px;padding:8px;resize:vertical}
+#hashtagResearch{display:flex;gap:8px 14px;flex-wrap:wrap}
+#hashtagResearch[hidden]{display:none}
+#hashtagResearch a{color:inherit;text-underline-offset:3px}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -549,7 +554,18 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <div id="gate" class="msg" style="display:none"></div>
 <div id="bar" style="display:none"><i></i></div><div id="mmsg"></div>
 <video id="out" class="tall" controls playsinline style="display:none"></video>
-<p><a id="dl" style="display:none"><button class="alt" type="button">⬇ Download my video</button></a></p></section>
+<p><a id="dl" style="display:none"><button class="alt" type="button">⬇ Download my video</button></a></p>
+<div id="postHashtags">
+<h2>Product hashtags</h2>
+<div class="controls">
+<label>Product name<input id="hashtagProduct" type="text" maxlength="80" placeholder="Uses the product from your project"></label>
+<label>Optional keyword<input id="hashtagTopic" type="text" maxlength="55" placeholder="e.g. small kitchen storage"></label>
+</div>
+<label for="hashtagOutput">Five hashtags for your post</label><textarea id="hashtagOutput" rows="2" readonly></textarea>
+<div class="project-bar"><button type="button" id="hashtagCopy" disabled>Copy five hashtags</button></div>
+<p id="hashtagStatus" role="status"></p>
+<p id="hashtagResearch" hidden><a id="hashtagSearch" target="_blank" rel="noopener">Search this product on TikTok</a><a id="hashtagTrends" target="_blank" rel="noopener">Compare search interest in the Philippines</a><a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en" target="_blank" rel="noopener">Check TikTok hashtag trends</a></p>
+</div></section>
 </main>
 <div id="uploadNotice" role="alertdialog" aria-modal="true" aria-labelledby="uploadNoticeTitle" tabindex="-1" hidden>
 <div><strong id="uploadNoticeTitle">UPLOADED!</strong><span id="uploadNoticeDetail"></span><small>Tap anywhere to continue</small></div>
@@ -1091,7 +1107,7 @@ function gate(){const m=missing(),why=[];
  if(!$("#ok").checked)why.push("preview approval");
  $("#make").disabled=!!why.length||recording;
  const g=$("#gate");g.style.display=why.length?"block":"none";g.textContent="Still needed: "+why.join(", ")+".";}
-document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary,#clipIdeas,#quickDialog,#projects")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
+document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary,#clipIdeas,#quickDialog,#projects,#postHashtags")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
 $("#ok").onchange=()=>gate();
 $("#tl").onclick=e=>{const r=$("#tl").getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*projectLength())};
 $("#play").onclick=()=>{
@@ -1848,7 +1864,7 @@ function syncAudioPreview(t){
   if(media.paused&&!item.starting){item.starting=true;media.play().catch(()=>{}).finally(()=>{item.starting=false})}
  }
 }
-const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","guides","mode","recipeAutofill","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts"];
+const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","guides","mode","recipeAutofill","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic"];
 let activeProject=null,projectIndexRequest=0;
 function draftDb(){
  return new Promise((resolve,reject)=>{
@@ -2380,7 +2396,8 @@ function localPromptResult(entry,index,text){
  if(index===8)return {body:ctas.join("\n"),kind:"ctaBank"};
  if(index===9){
   const opener=val("hook")||"Thinking about "+product+"?";
-  return {body:opener+"\n"+(facts[0]?"From the listing: "+facts[0]+". ":"")+"Check the product page and reviews before ordering.\n"+DISC+" #ad"};
+  const tags=generateProductTags(currentHashtagProduct(),$("#hashtagTopic").value.trim()).join(" ");
+  return {body:opener+"\n"+(facts[0]?"From the listing: "+facts[0]+". ":"")+"Check the product page and reviews before ordering.\n"+DISC+" #ad"+(tags?"\n"+tags:"")};
  }
  if(index===13){
   const brand=context.brand||"My brand",slug=brand.toLowerCase().replace(/[^a-z0-9]/g,"")||"mybrand";
@@ -2556,6 +2573,7 @@ function showWorkflow(id,{scroll=true,focus=false}={}){
  $("#phoneProject").textContent=id==="projectSetup"?"Steps":"Projects";
  $("#phonePrompts").textContent=id==="promptLibrary"?"Steps":"Prompts";
  if(id==="promptLibrary"){$("#promptLibrary details").open=true;loadPrompt()}
+ if(id==="publishPanel")refreshHashtags();
  syncWorkflowApproval();
  if(scroll)window.scrollTo(0,0);
  if(focus)panel.focus({preventScroll:true});
@@ -2686,6 +2704,54 @@ $("#chooseMedia").onclick=()=>mediaPicker.click();
 $("#chooseQuickMedia").onclick=()=>$("#quickVideo").click();
 uploadNotice.onclick=dismissUpload;
 uploadNotice.onkeydown=e=>{e.preventDefault();e.stopPropagation();dismissUpload()};
+
+const hashtagRules=[
+ [/(?:^|\b)(?:pot|pan|cookware|utensil|kitchen|spice|dish|sink|cutlery)(?:\b|$)/i,["KitchenStorage","KitchenOrganization","CookwareStorage"]],
+ [/organizer|organiser|shelf|drawer|storage|cabinet/i,["HomeOrganization","HomeStorage","SpaceSavingIdeas"]],
+ [/serum|sunscreen|cleanser|moisturizer|toner|skincare/i,["SkincarePH","SkincareRoutine","BeautyFindsPH"]],
+ [/makeup|lipstick|foundation|mascara|blush/i,["MakeupPH","MakeupFinds","BeautyFindsPH"]],
+ [/charger|power bank|cable|adapter|earbuds|headphone/i,["TechAccessories","TechFindsPH","GadgetAccessories"]],
+ [/laptop|desk|keyboard|mouse|monitor/i,["DeskSetup","WorkspaceIdeas","DeskAccessories"]],
+ [/shoe|sneaker|sandals|dress|shirt|bag|fashion/i,["FashionFindsPH","StyleIdeas","EverydayStyle"]],
+ [/cat|dog|pet/i,["PetEssentials","PetCarePH","PetFinds"]],
+ [/coffee|espresso|mug|tumbler/i,["CoffeeSetup","CoffeeFinds","Drinkware"]]
+];
+function hashtagLabel(value){
+ const parts=String(value||"").normalize("NFKC").match(/[\p{L}\p{N}]+/gu)||[];
+ return parts.map(part=>part.charAt(0).toUpperCase()+part.slice(1)).join("").slice(0,58);
+}
+function currentHashtagProduct(){
+ return $("#hashtagProduct").value.trim()||currentPromptContext().product;
+}
+function generateProductTags(product,topic=""){
+ const name=hashtagLabel(product);
+ if(!name||!/[\p{L}]/u.test(name))return [];
+ const category=hashtagRules.find(([pattern])=>pattern.test(product))?.[1]||[];
+ const intent={pf:"InUse",ba:"BeforeAfter",r3:"ProductDetails",un:"Unboxing",pp:"ListingCheck",free:"Video"}[recipe]||"Video";
+ const candidates=[name,hashtagLabel(topic),category[0],name+"PH",category[1],name+intent,category[2],
+  name+"Finds",name+"Ideas",name+"Demo"];
+ const seen=new Set();
+ return candidates.flatMap(value=>{
+  const tag=value.slice(0,78),key=tag.toLowerCase();
+  if(!tag||seen.has(key))return [];
+  seen.add(key);return ["#"+tag];
+ }).slice(0,5);
+}
+function refreshHashtags(){
+ const product=currentHashtagProduct(),topic=$("#hashtagTopic").value.trim(),tags=generateProductTags(product,topic);
+ $("#hashtagOutput").value=tags.join(" ");
+ $("#hashtagCopy").disabled=!tags.length;
+ $("#hashtagStatus").textContent=tags.length?"Five suggested tags for "+product+".":"Enter a product name to generate five hashtags.";
+ $("#hashtagResearch").hidden=!tags.length;
+ if(tags.length){
+  const term=[product,topic].filter(Boolean).join(" ");
+  $("#hashtagSearch").href="https://www.tiktok.com/search?q="+encodeURIComponent(term);
+  $("#hashtagTrends").href="https://trends.google.com/trends/explore?geo=PH&q="+encodeURIComponent(product);
+ }
+}
+$("#hashtagProduct").oninput=$("#hashtagTopic").oninput=refreshHashtags;
+$("#hashtagCopy").onclick=()=>copyPromptText($("#hashtagOutput").value,$("#hashtagOutput"),$("#hashtagStatus"));
+
 
 showWorkflow("recipeStep",{scroll:false});syncPhoneMode();syncPhoneBrand();
 const ideas=$("#clipIdeas"),ideaList=$("#ideaList"),ideaFill=$("#ideaFill");
