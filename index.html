@@ -276,6 +276,10 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 #promptLibrary input[type=text],#promptLibrary select{min-width:0;font-size:16px}
 #promptLibrary .controls>label{min-width:0}
 #promptExternalPack[hidden]{display:none}
+#projectBackups{margin-top:14px;padding:10px;border:1px solid var(--muted);border-radius:8px}
+#projectBackups summary{cursor:pointer;font-weight:700}
+#projectBackups p{margin:8px 0}
+#backupStatus{margin-top:8px}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -308,6 +312,13 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 </div>
 <div class="project-bar"><button id="loadDraft" type="button" disabled>Open project</button></div>
 <div id="draftStatus" role="status">Projects are saved in this browser.</div>
+<details id="projectBackups">
+<summary>Transfer between devices</summary>
+<p>Open the project you want to transfer, then download its editable backup. On another device, upload that file here.</p>
+<div class="project-bar"><button type="button" id="downloadBackup">Download backup</button></div>
+<label for="backupFile">Upload backup</label><input type="file" id="backupFile" accept=".kartopia,application/octet-stream">
+<div id="backupStatus" role="status"></div>
+</details>
 </section>
 
 <section id="brand"><h2>My brand</h2>
@@ -1840,6 +1851,7 @@ async function reopenProject(){
   $("#ideaProduct").value=draft.product||"";$("#ideaFacts").value=draft.facts||"";
   video.volume=Number($("#volume").value)/100;$("#mode").onchange({target:$("#mode")});
   const brand=availableBrand(draft.brand);
+  if(brand&&draft.backupProfile&&!brandExists(brand))profiles[brand]=neutralBrand(draft.backupProfile);
   if(brand&&brandExists(brand))switchBrand(brand);
   recipe=draft.recipe;edits=draft.edits;undoStack.length=0;redoStack.length=0;activeScene=null;
   audioIndex=clipIndex=captionIndex=0;activeProject=info?{...info,brand:availableBrand(info.brand)}:null;
@@ -1854,6 +1866,192 @@ $("#projectBrand").onchange=()=>refreshProjects();
 $("#saveDraft").onclick=()=>saveProject(false);
 $("#saveProjectCopy").onclick=()=>saveProject(true);
 $("#loadDraft").onclick=reopenProject;
+const backupMagic="KARTOPIA1\n";
+const backupHeaderSize=14;
+const backupLimit=4*1024*1024;
+const backupStatus=$("#backupStatus"),backupInput=$("#backupFile"),backupDownload=$("#downloadBackup");
+const backupBrandFields=["name","handle","c1","c2","font","logo"];
+function snapshotBrand(){
+ return Object.fromEntries(backupBrandFields.map(key=>[key,B[key]]));
+}
+function encodeBackup(name,snapshot){
+ const files=[],ids=new Map();
+ function describe(item){
+  if(!(item.file instanceof Blob))throw Error("A project media file is missing.");
+  if(!ids.has(item.file)){ids.set(item.file,files.length);files.push(item.file)}
+  const {file,...settings}=item;
+  return {...settings,asset:ids.get(file)};
+ }
+ const manifest={
+  version:1,name,brand:snapshotBrand(),recipe:snapshot.recipe,fields:snapshot.fields,
+  product:snapshot.product,facts:snapshot.facts,captions:snapshot.captions,edits:snapshot.edits,
+  clips:snapshot.clips.map(describe),audio:snapshot.audio.map(describe),
+  files:files.map(file=>({name:file.name||"Media",size:file.size,type:file.type,lastModified:file.lastModified||0}))
+ };
+ const json=new TextEncoder().encode(JSON.stringify(manifest));
+ if(json.length>backupLimit)throw Error("The project settings are too large to back up.");
+ const header=new Uint8Array(backupHeaderSize);
+ header.set(new TextEncoder().encode(backupMagic));
+ new DataView(header.buffer).setUint32(10,json.length,true);
+ return new Blob([header,json,...files],{type:"application/octet-stream"});
+}
+function validNumber(value,min,max,label){
+ if(typeof value!=="number"||!Number.isFinite(value)||value<min||value>max)throw Error("Invalid "+label+" in this backup.");
+ return value;
+}
+function validString(value,max,label){
+ if(typeof value!=="string"||value.length>max)throw Error("Invalid "+label+" in this backup.");
+ return value;
+}
+function validList(value,label){
+ if(!Array.isArray(value)||value.length>10000)throw Error("Invalid "+label+" in this backup.");
+ return value;
+}
+function neutralBrand(raw){
+ if(!raw||typeof raw!=="object")throw Error("The backup has no brand details.");
+ const profile={...customBrandDefaults};
+ for(const key of backupBrandFields)profile[key]=validString(raw[key]??"",key==="logo"?2*1024*1024:150,key);
+ for(const key of ["c1","c2"]){
+  if(!/^#[0-9a-f]{6}$/i.test(profile[key]))profile[key]=DEF[key];
+ }
+ if(!Object.hasOwn(FONTS,profile.font))profile.font=DEF.font;
+ if(!/^data:image\/(?:png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(profile.logo))profile.logo="";
+ return profile;
+}
+function importBrand(raw){
+ const profile=neutralBrand(raw);
+ if(profile.handle.toLowerCase()==="@tracyii")return {id:"tracy"};
+ const ids=new Set([...Object.keys(brandDefaults),...Object.keys(profiles)]);
+ for(const id of ids){
+  const saved={...defaultForBrand(id),...profiles[id]};
+  if(backupBrandFields.every(key=>(saved[key]||"")===profile[key]))return {id};
+ }
+ return {id:"brand-"+projectBackupId(),profile};
+}
+function projectBackupId(){
+ return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+}
+async function decodeBackup(file){
+ const head=await file.slice(0,backupHeaderSize).arrayBuffer();
+ if(head.byteLength!==backupHeaderSize||new TextDecoder().decode(head.slice(0,10))!==backupMagic)throw Error("Choose a .kartopia backup downloaded from Kartopia.");
+ const length=new DataView(head).getUint32(10,true);
+ if(!length||length>backupLimit||length+backupHeaderSize>file.size)throw Error("The backup header is incomplete.");
+ const manifest=JSON.parse(await file.slice(backupHeaderSize,backupHeaderSize+length).text());
+ if(!manifest||manifest.version!==1||!Object.hasOwn(R,manifest.recipe))throw Error("This backup format or recipe is unsupported.");
+ const assets=[];
+ let offset=backupHeaderSize+length;
+ for(const item of validList(manifest.files,"media index")){
+  const name=validString(item.name,1024,"media name"),size=validNumber(item.size,1,file.size,"media size");
+  if(!Number.isSafeInteger(size)||offset+size>file.size)throw Error("The backup media is incomplete.");
+  const type=validString(item.type,160,"media type"),lastModified=validNumber(item.lastModified,0,Number.MAX_SAFE_INTEGER,"media date");
+  assets.push(new File([file.slice(offset,offset+size)],name,{type,lastModified}));offset+=size;
+ }
+ if(offset!==file.size)throw Error("The backup size does not match its contents.");
+ function assetFor(item){
+  const i=validNumber(item.asset,0,assets.length-1,"media reference");
+  if(!Number.isInteger(i))throw Error("Invalid media reference in this backup.");
+  return assets[i];
+ }
+ const clips=validList(manifest.clips,"clips").map(item=>{
+  const file=assetFor(item),kind=item.kind==="image"?"image":"video";
+  const duration=validNumber(item.duration,Number.EPSILON,Number.MAX_SAFE_INTEGER,"clip duration");
+  const end=validNumber(item.end,Number.EPSILON,kind==="image"?Number.MAX_SAFE_INTEGER:duration+.001,"clip end");
+  const start=validNumber(item.start,0,end,"clip start");
+  if(start>=end)throw Error("A clip has an empty time range.");
+  return {
+   file,name:file.name,kind,duration,start,end,
+   speed:validNumber(item.speed,.01,20,"clip speed"),zoom:validNumber(item.zoom,1,500,"zoom"),
+   x:validNumber(item.x,0,100,"crop X"),y:validNumber(item.y,0,100,"crop Y"),
+   look:Object.hasOwn(looks,item.look)?item.look:"none",
+   rotation:[0,90,180,270].includes(item.rotation)?item.rotation:0,
+   fade:["cut","black","white","slide"].includes(item.fade)?item.fade:"cut",
+   gain:validNumber(item.gain,0,100,"clip volume"),brightness:validNumber(item.brightness??100,0,250,"brightness"),
+   contrast:validNumber(item.contrast??100,0,250,"contrast"),saturation:validNumber(item.saturation??100,0,300,"saturation"),
+   flip:item.flip===1?1:0,framing:item.framing==="fit"?"fit":"fill"
+  };
+ });
+ const audio=validList(manifest.audio,"audio").map(item=>{
+  const file=assetFor(item);
+  return {file,name:file.name,kind:"audio",start:validNumber(item.start,0,Number.MAX_SAFE_INTEGER,"audio start"),
+   gain:validNumber(item.gain,0,100,"audio volume"),duration:item.duration==null?Infinity:validNumber(item.duration,0,Number.MAX_SAFE_INTEGER,"audio duration")};
+ });
+ const captions=validList(manifest.captions,"captions").map(item=>{
+  const start=validNumber(item.start,0,Number.MAX_SAFE_INTEGER,"caption start");
+  const end=validNumber(item.end,start,Number.MAX_SAFE_INTEGER,"caption end");
+  return {start,end,text:validString(item.text,150,"caption text"),style:Object.hasOwn(captionStyles,item.style)?item.style:"clean"};
+ });
+ const fields={};
+ for(const id of draftFields){
+  if(!Object.hasOwn(manifest.fields||{},id))continue;
+  const value=manifest.fields[id];
+  fields[id]=$("#"+id).type==="checkbox"?value===true:validString(value,100000,id);
+ }
+ const edits={};
+ const coordinate=(point,label)=>({
+  x:validNumber(point?.x,0,100,label+" X"),y:validNumber(point?.y,0,100,label+" Y"),
+  size:validNumber(point?.size,1,200,label+" size")
+ });
+ for(const [key,item] of Object.entries(manifest.edits||{})){
+  const [recipeName,scene,index]=key.split(":");
+  if(!Object.hasOwn(R,recipeName)||!Object.hasOwn(LAB,scene)||!/^\d+$/.test(index||"")||key!==[recipeName,scene,index].join(":"))continue;
+  const edit={text:coordinate(item.text,"text"),emoji:coordinate(item.emoji,"emoji"),highlight:coordinate(item.highlight,"highlight"),
+   shape:["circle","arrow"].includes(item.shape)?item.shape:"",symbol:validString(item.symbol??"",24,"emoji"),textHidden:item.textHidden===true};
+  edit.highlight.rotation=validNumber(item.highlight?.rotation??0,-180,180,"highlight rotation");
+  if(/^#[0-9a-f]{6}$/i.test(item.color||""))edit.color=item.color;
+  if(item.start!=null){
+   edit.start=validNumber(item.start,0,Number.MAX_SAFE_INTEGER,"scene start");
+   edit.end=validNumber(item.end,edit.start,Number.MAX_SAFE_INTEGER,"scene end");
+  }
+  edits[key]=edit;
+ }
+ const name=validString(manifest.name,60,"project name").trim()||"Imported project";
+ const brand=importBrand(manifest.brand);
+ return {name,brand,draft:{
+  brand:brand.id,recipe:manifest.recipe,fields,clips,audio,captions,edits,
+  product:validString(manifest.product??"",100,"product"),facts:validString(manifest.facts??"",100000,"facts")
+ }};
+}
+function setBackupBusy(busy){
+ backupDownload.disabled=backupInput.disabled=busy||recording;
+}
+backupDownload.onclick=()=>{
+ if(recording)return;
+ setBackupBusy(true);
+ try{
+  if(!clips.length)throw Error("Add media or open a saved project before downloading a backup.");
+  const name=($("#projectName").value.trim()||activeProject?.name||clips[0].name.replace(/\.[^.]+$/,"")||"Kartopia project").slice(0,60);
+  const blob=encodeBackup(name,projectSnapshot()),url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download=(name.replace(/[<>:"/\|?*]/g,"-")||"Kartopia project")+".kartopia";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),120000);
+  backupStatus.textContent="Backup download started. Transfer the .kartopia file and use Upload backup on the other device.";
+ }catch(error){backupStatus.textContent="Could not download backup. "+error.message}
+ finally{setBackupBusy(false)}
+};
+backupInput.onchange=async e=>{
+ const file=e.target.files[0];e.target.value="";
+ if(!file||recording)return;
+ setBackupBusy(true);backupStatus.textContent="Checking backup and saving its media…";
+ try{
+  const {name,brand,draft}=await decodeBackup(file);
+  const id="project-"+projectBackupId();
+  const info={id,name,brand:brand.id,updated:Date.now()};
+  await projectTransaction(["projects","drafts"],true,tx=>{
+   tx.objectStore("projects").put(info,id);
+   tx.objectStore("drafts").put({...draft,backupProfile:brand.profile},id);
+  });
+  if(brand.profile){
+   profiles[brand.id]=brand.profile;
+   try{localStorage.setItem("kpStudioBrands",JSON.stringify({preset,profiles}))}catch{}
+  }
+  $("#projectBrand").value="";
+  await refreshProjects(id);
+  backupStatus.textContent="Backup uploaded as a new project. Select Open project to edit it.";
+ }catch(error){backupStatus.textContent="Could not upload backup. "+error.message}
+ finally{setBackupBusy(false)}
+};
+
+
 
 
 const exportMessage=$("#mmsg"),cancelButton=$("#cancelExport");
