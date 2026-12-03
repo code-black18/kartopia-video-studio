@@ -142,6 +142,7 @@ button.alt[hidden]{display:none}
 <div class="controls" id="highlightStyle" hidden>
 <label>Highlight color <input id="highlightColor" type="color"></label>
 <label>Highlight rotation <input id="highlightRotation" type="range" min="-180" max="180" value="0"></label>
+<button type="button" id="deleteHighlight" class="alt">Delete highlight</button>
 </div>
 <label for="emoji">Emoji</label><input id="emoji" type="text" maxlength="24" placeholder="🔥">
 </fieldset>
@@ -398,7 +399,7 @@ rating(c,lt,W){const k=pop(lt/.6);c.save();c.translate(CX,830);c.scale(k,k);rr(c
  c.textAlign="center";c.fillStyle="#1a1a1a";c.font=F(60);c.fillText(W.rate+" out of 5",0,108);c.restore()},
 cta(c,lt,W){const p=1+.05*Math.sin(lt*6),e=pop(lt/.5),s=fit(c,W.cta,680,66),w=Math.min(840,c.measureText(W.cta).width+140);
  c.save();c.translate(CX,950);c.scale(p*e,p*e);rr(c,-w/2,-85,w,170,85,B.c1);c.lineWidth=8;c.strokeStyle=B.c2;c.stroke();c.fillStyle=rt(B.c1);c.font=F(s);c.fillText(W.cta,0,4);c.restore();
- const b=Math.sin(lt*7)*14,y=1090+b;c.save();c.globalAlpha=cl(lt*3);c.beginPath();c.moveTo(CX-50,y);c.lineTo(CX+50,y);c.lineTo(CX+50,y+60);c.lineTo(CX+100,y+60);c.lineTo(CX,y+170);c.lineTo(CX-100,y+60);c.lineTo(CX-50,y+60);c.closePath();c.fillStyle=B.c2;c.fill();c.lineWidth=6;c.strokeStyle="#1a1a1a";c.stroke();c.restore();
+
  }
 };
 DR.n0=(c,lt,W)=>num(c,lt,W,0);DR.n1=(c,lt,W)=>num(c,lt,W,1);DR.n2=(c,lt,W)=>num(c,lt,W,2);
@@ -409,30 +410,33 @@ function brandTag(c){c.save();c.shadowColor="rgba(0,0,0,.3)";c.shadowBlur=12;c.f
  rr(c,60,240,lw+tw+(h?(L?24:44):0),84,42,B.c1);
  if(L){c.save();c.beginPath();c.arc(102,282,38,0,7);c.clip();c.fillStyle="#fff";c.fillRect(60,240,84,84);const s=Math.min(60/logoImg.naturalWidth,60/logoImg.naturalHeight),w=logoImg.naturalWidth*s,hh=logoImg.naturalHeight*s;c.drawImage(logoImg,102-w/2,282-hh/2,w,hh);c.restore()}
  c.shadowColor="transparent";c.fillStyle=rt(B.c1);c.textBaseline="middle";c.fillText(h,60+lw+(L?6:22),283);c.restore()}
+function scenesAt(time){
+ return (PL.segs||[]).filter(seg=>time>=seg.a&&(time<seg.b||(time===PL.D&&seg.b>=PL.D)));
+}
+function highlightScene(scenes){
+ return scenes.findLast(seg=>editFor(seg).shape);
+}
 function render(c,t,v,preview=false){
  c.clearRect(0,0,1080,1920);c.fillStyle="#000";c.fillRect(0,0,1080,1920);
  if(v.videoWidth){const s=Math.max(1080/v.videoWidth,1920/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;c.drawImage(v,(1080-w)/2,(1920-h)/2,w,h)}
  if(!PL.segs)return;
- const segments=PL.segs.filter(seg=>t>=seg.a&&(t<seg.b||(t===PL.D&&seg.b>=PL.D)));
+ const segments=scenesAt(t);
+ const highlighted=highlightScene(segments);
  for(const seg of segments){
  c.save();c.textBaseline="middle";c.textAlign="center";c.shadowColor="rgba(0,0,0,.35)";c.shadowBlur=18;c.shadowOffsetY=4;
  const edit=editFor(seg), at=t-seg.a;
  const text=edit.text;
- if(seg.t==="close"){drawCloseEffect(c,at)}
  c.translate((text.x-50)*10.8,(text.y-50)*19.2);
  c.translate(CX,860);c.scale(text.size/100,text.size/100);c.translate(-CX,-860);
  DR[seg.t](c,at,WD);
  c.restore();
- drawDecorations(c,edit);
+ drawDecorations(c,edit,seg===highlighted);
  }
  if(segments.some(seg=>seg.t==="cta")||t>=PL.D-3)drawDisclosure(c);
  c.save();c.textBaseline="middle";brandTag(c);c.restore();
  if(preview&&$("#guides").checked){
   c.save();c.setLineDash([18,12]);c.strokeStyle="#ffe16b";c.lineWidth=5;c.strokeRect(60,230,870,1268);c.restore();
  }
-}
-function drawCloseEffect(c,lt){const a=oc(lt/.5),g=c.createRadialGradient(CX,820,260,CX,820,1100);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,"+.72*a+")");
- c.save();c.shadowColor="transparent";c.fillStyle=g;c.fillRect(0,0,1080,1920);c.lineWidth=14;c.strokeStyle=B.c2;c.lineCap="round";c.beginPath();c.arc(CX,820,270,-Math.PI/2,-Math.PI/2+Math.PI*2*oc((lt-.2)/1));c.stroke();c.restore();
 }
 function drawDisclosure(c){
  c.save();c.textAlign="center";c.textBaseline="middle";c.font=F(36,"600");
@@ -486,6 +490,7 @@ function syncEditor(){
  $("#highlight").value=edit?.shape||"";
  $("#overlayHint").textContent=seg?"Choose Circle or Arrow, then drag it in the preview or use the position sliders.":"Add a video that fits the selected recipe to use scene overlays.";
  $("#highlightStyle").hidden=!edit?.shape;
+ $("#deleteHighlight").disabled=recording||!edit?.shape;
  $("#highlightColor").value=edit?.color||B.c2;
  $("#highlightRotation").value=edit?.highlight.rotation||0;
  syncPosition();
@@ -529,6 +534,17 @@ for(const [id,key] of [["emoji","symbol"],["highlight","shape"]]){
   selectScene(seg);
  };
 }
+$("#deleteHighlight").onclick=()=>{
+ const seg=selected();
+ if(recording||!seg||!editFor(seg).shape)return;
+ checkpoint();
+ const edit=editFor(seg);
+ edit.shape="";
+ edits[seg.key]=edit;
+ $("#target").value="text";
+ selectScene(seg);
+ $("#highlight").focus();
+};
 for(const [id,apply] of [
  ["highlightColor",(edit,value)=>{edit.color=value}],
  ["highlightRotation",(edit,value)=>{edit.highlight.rotation=Number(value)}]
@@ -587,11 +603,20 @@ let drag;
 const preview=$("#pc");
 preview.onpointerdown=e=>{
  if(recording||!PL.segs||!e.isPrimary||e.button!==0)return;
- const seg=PL.segs.filter(item=>video.currentTime>=item.a&&video.currentTime<item.b).at(-1);
+ const scenes=scenesAt(video.currentTime),highlighted=highlightScene(scenes);
+ const rect=preview.getBoundingClientRect();
+ let target=$("#target").value;
+ if(highlighted){
+  const shape=editFor(highlighted).highlight;
+  const x=(e.clientX-rect.left)*1080/rect.width-shape.x*10.8;
+  const y=(e.clientY-rect.top)*1920/rect.height-shape.y*19.2;
+  if(Math.hypot(x,y)<=175*shape.size/100)target="highlight";
+ }
+ const seg=target==="highlight"?highlighted:scenes.at(-1);
  if(!seg)return;
- video.pause();activeScene=seg.key;syncEditor();
- const target=$("#target").value,edit=editFor(seg);
- if((target==="emoji"&&!edit.symbol)||(target==="highlight"&&!edit.shape))return;
+ const edit=editFor(seg);
+ if(target==="emoji"&&!edit.symbol)return;
+ video.pause();activeScene=seg.key;$("#target").value=target;syncEditor();
  const {x,y}=edit[target];
  drag={id:e.pointerId,seg,target,x,y,left:e.clientX,top:e.clientY,started:false};
  preview.setPointerCapture(e.pointerId);
@@ -609,8 +634,8 @@ preview.onpointermove=e=>{
  edits[drag.seg.key]=edit;syncPosition();
 };
 preview.onlostpointercapture=()=>{drag=null};
-function drawDecorations(c,edit){
- if(edit.shape){
+function drawDecorations(c,edit,showHighlight=true){
+ if(showHighlight&&edit.shape){
   const p=edit.highlight;
   c.save();c.translate(p.x*10.8,p.y*19.2);c.rotate((p.rotation||0)*Math.PI/180);c.scale(p.size/100,p.size/100);
   c.lineCap="round";c.lineJoin="round";c.beginPath();
