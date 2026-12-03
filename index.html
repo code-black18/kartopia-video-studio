@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="night"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-VYcX/Cueo5yN8fY+Dvr29Wx1xJDBv6UNqIlGWL0zyns='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-YAHVHtjAYIJD48k7nEz/NZQon1vCm8Ltc11zvav1J04='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kartopia PH Video Studio v4 Beta</title>
@@ -300,6 +300,12 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 .recipe-suggestions{margin:10px 0;padding:9px 12px;border:1px solid var(--muted);border-radius:9px;font-size:14px}
 .recipe-suggestions[hidden]{display:none}
 .recipe-suggestions ul{margin:1px 0 5px;padding-left:21px}
+#cropEditor{padding:4px 0}
+#panelClip.cropping > :not(#cropEditor){display:none!important}
+#cropEditor[hidden],#storeSeo[hidden]{display:none}
+#cropCanvas{display:block;width:auto;height:auto;max-width:100%;max-height:min(240px,30dvh);margin:0 auto;touch-action:none;border-radius:4px}
+#cropStatus{font-size:13px}
+#storeSeo p{font-size:13px}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -465,25 +471,15 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <div><label>Trim start (s)<input id="clipIn" type="number" min="0" step=".01"></label></div>
 <div><label>Trim end (s)<input id="clipOut" type="number" min="0" step=".01"></label></div>
 <div><label>Speed<select id="clipSpeed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1">None (1×)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
-<div><label>Zoom<input id="clipZoom" type="range" min="100" max="230"></label></div>
 </div>
 <div class="project-bar"><button type="button" id="clipSplit">Split at playhead</button><button type="button" id="clipRemove">Delete clip</button></div>
 <div class="project-bar" id="clipOrder"><button type="button" id="clipEarlier">Move earlier</button><button type="button" id="clipLater">Move later</button></div>
-<details><summary>More clip tools</summary>
-<div class="controls"><label>Framing<select id="clipFraming"><option value="fill">None (fill screen)</option><option value="fit">Show entire photo or video</option></select></label>
-<div><label>Crop X<input id="clipX" type="range" min="0" max="100"></label></div>
-<div><label>Crop Y<input id="clipY" type="range" min="0" max="100"></label></div>
-<div><label>Rotate<select id="clipRotation"><option value="0">None (0°)</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label></div>
-<div><label>Look<select id="clipLook"><option value="none">None (original)</option><option value="warm">Warm</option><option value="mono">Black and white</option><option value="vivid">Vivid</option></select></label></div>
-<div><label>Transition in<select id="clipFade"><option value="cut">None (cut)</option><option value="black">Fade from black</option><option value="white">Fade from white</option><option value="slide">Slide in</option></select></label></div>
-<div><label>Clip volume<input id="clipGain" type="range" min="0" max="100"></label></div>
-<div><label>Brightness<input id="clipBright" type="range" min="50" max="150"></label></div>
-<div><label>Contrast<input id="clipContrast" type="range" min="50" max="150"></label></div>
-<div><label>Saturation<input id="clipSat" type="range" min="0" max="200"></label></div>
-<div><label>Mirror<select id="clipFlip"><option value="0">None</option><option value="1">Horizontal</option></select></label></div>
+<div class="project-bar"><button type="button" id="clipCrop" aria-controls="cropEditor" aria-expanded="false">Crop</button>
+<button type="button" id="clipMute" aria-pressed="false">Mute this clip</button></div>
+<div id="cropEditor" hidden><p id="cropStatus" role="status"></p>
+<canvas id="cropCanvas" width="160" height="90" aria-label="Crop rectangle editor"></canvas>
+<div class="project-bar"><button type="button" id="cropReset">Reset crop</button><button type="button" id="cropDone">Done</button></div>
 </div>
-<div class="project-bar"><button type="button" id="clipDuplicate">Duplicate</button><button type="button" id="clipFreeze">Freeze frame</button><button type="button" id="clipResetEffects">Reset clip effects</button></div>
-</details>
 </div>
 <div class="tool-panel" id="panelText" role="tabpanel" aria-labelledby="tabText" hidden>
 <button type="button" id="captionAdd">Add caption at playhead</button>
@@ -509,7 +505,8 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <label>Fade in (s)<input id="audioFadeIn" type="number" min="0" max="30" step="0.1" value="0"></label>
 <label>Fade out (s)<input id="audioFadeOut" type="number" min="0" max="30" step="0.1" value="0"></label>
 </div></details>
-<label>Original audio <input id="volume" type="range" min="0" max="100" value="100"></label>
+<label class="chk"><input type="checkbox" id="muteOriginal">Mute original sound</label>
+<label>Original audio volume <input id="volume" type="range" min="0" max="100" value="100"></label>
 <button type="button" id="audioRemove">Delete audio layer</button><div id="audioStatus" role="status"></div>
 </div>
 <div class="tool-panel" id="panelOverlay" role="tabpanel" aria-labelledby="tabOverlay" hidden>
@@ -526,23 +523,9 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <button type="button" id="deleteHighlight" disabled>Delete highlight</button>
 <label for="emoji">Emoji</label><input id="emoji" type="text" maxlength="24" placeholder="🔥">
 </fieldset>
-<details><summary>Position and scene settings</summary>
-<label for="target">Overlay to position</label>
-<select id="target"><option value="text">Scene text</option><option value="emoji">Emoji</option><option value="highlight">Product highlight</option><option value="none">None</option></select>
-<div class="controls">
-<label>Horizontal position <input id="posX" type="range" min="0" max="100" step="0.1"></label>
-<label>Vertical position <input id="posY" type="range" min="0" max="100" step="0.1"></label>
-<label>Size <input id="scale" type="range" min="35" max="165" step="1"></label>
-</div>
-<label class="chk"><input id="guides" type="checkbox">Show safe-area guides in preview</label>
-<div class="row"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="resetScene">Reset scene</button></div>
+<input type="hidden" id="target" value="text">
 <div class="mode-control"><label for="mode">Editing mode</label><select id="mode"><option>Beginner</option><option>Advanced</option></select></div>
-<div class="advanced-only">
-<div class="controls"><label>Start (seconds)<input id="sceneStart" type="number" min="0" step="0.1"></label>
-<label>End (seconds)<input id="sceneEnd" type="number" min="0" step="0.1"></label></div>
-<div id="timingMessage" role="status"></div>
-</div>
-</details></div></div></div>
+<div class="row"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button></div></div></div></div>
 <div class="mobile-toolbar" role="group" aria-label="Mobile editor tools">
  <button type="button" data-phone-tool="edit" aria-controls="phoneInspector" aria-expanded="false">Clip</button>
  <button type="button" data-phone-tool="text" aria-controls="phoneInspector" aria-expanded="false">Text</button>
@@ -560,6 +543,7 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <p><a id="dl" style="display:none"><button class="alt" type="button">⬇ Download my video</button></a></p>
 <div id="postHashtags">
 <h2>Product hashtags</h2>
+<label for="hashtagPlatform">Platform</label><select id="hashtagPlatform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="lazada">Lazada</option><option value="shopee">Shopee</option></select>
 <div class="controls">
 <label>Product name<input id="hashtagProduct" type="text" maxlength="80" placeholder="Uses the product from your project"></label>
 <label>Optional keyword<input id="hashtagTopic" type="text" maxlength="55" placeholder="e.g. small kitchen storage"></label>
@@ -567,7 +551,10 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <label for="hashtagOutput">Five hashtags for your post</label><textarea id="hashtagOutput" rows="2" readonly></textarea>
 <div class="project-bar"><button type="button" id="hashtagCopy" disabled>Copy five hashtags</button></div>
 <p id="hashtagStatus" role="status"></p>
-<p id="hashtagResearch" hidden><a id="hashtagSearch" target="_blank" rel="noopener">Search this product on TikTok</a><a id="hashtagTrends" target="_blank" rel="noopener">Compare search interest in the Philippines</a><a href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en" target="_blank" rel="noopener">Check TikTok hashtag trends</a></p>
+<div id="storeSeo" hidden><label for="storeKeywords">Product listing search phrases</label><textarea id="storeKeywords" rows="2" readonly></textarea>
+<p>Use these phrases naturally in an accurate product title or description. Use the hashtags in social captions that link to the listing.</p>
+<button type="button" id="keywordCopy">Copy listing phrases</button></div>
+<p id="hashtagResearch" hidden><a id="hashtagSearch" target="_blank" rel="noopener">Search this product on TikTok</a><a id="hashtagTrends" target="_blank" rel="noopener">Compare search interest in the Philippines</a><a id="hashtagTikTokTrends" href="https://ads.tiktok.com/business/creativecenter/inspiration/popular/hashtag/pc/en" target="_blank" rel="noopener">Check TikTok hashtag trends</a></p>
 </div></section>
 </main>
 <div id="uploadNotice" role="alertdialog" aria-modal="true" aria-labelledby="uploadNoticeTitle" tabindex="-1" hidden>
@@ -896,14 +883,13 @@ function syncClips(){
  $("#clipOrder").hidden=clips.length<2;
  menu.replaceChildren(...clips.map((item,index)=>new Option((index+1)+". "+item.name,index)));
  menu.value=clipIndex;
- for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"speed",clipZoom:"zoom",clipX:"x",clipY:"y",clipLook:"look",clipRotation:"rotation",clipFade:"fade",clipGain:"gain",clipBright:"brightness",clipContrast:"contrast",clipSat:"saturation",clipFlip:"flip",clipFraming:"framing"})){
+ for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"speed"})){
   const control=$("#"+id);control.disabled=!clip||recording;
   if(clip)control.value=Number.isFinite(clip[key])?+clip[key].toFixed(3):clip[key]??"fill";
-  if(id==="clipGain"&&clip?.kind==="image")control.disabled=true;
  }
- for(const id of ["clipMenu","clipSplit","clipDuplicate","clipRemove"])$("#"+id).disabled=!clip||recording;
- $("#clipFreeze").disabled=!clip||clip.kind==="image"||recording;
- $("#clipResetEffects").disabled=!clip||recording;
+ for(const id of ["clipMenu","clipSplit","clipRemove","clipCrop"])$("#"+id).disabled=!clip||recording;
+ syncClipMute(clip);
+ if(cropClip&&cropClip!==clip)closeCrop();
  $("#clipEarlier").disabled=!clip||!clipIndex||recording;
  $("#clipLater").disabled=!clip||clipIndex===clips.length-1||recording;
  const track=$("#clipTrack");track.replaceChildren();
@@ -957,18 +943,18 @@ async function importClips(e){
 }
 $("#vf").onchange=$("#quickVideo").onchange=importClips;
 $("#clipMenu").onchange=e=>selectClip(+e.target.value);
-for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"speed",clipZoom:"zoom",clipX:"x",clipY:"y",clipLook:"look",clipRotation:"rotation",clipFade:"fade",clipGain:"gain",clipBright:"brightness",clipContrast:"contrast",clipSat:"saturation",clipFlip:"flip",clipFraming:"framing"})){
+for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"speed"})){
  $("#"+id).onchange=e=>{
   const clip=clips[clipIndex];if(!clip||recording)return;
-  const value=["clipLook","clipFade","clipFraming"].includes(id)?e.target.value:Number(e.target.value);
+  const value=Number(e.target.value);
   const start=key==="start"?value:clip.start,end=key==="end"?value:clip.end;
   if(e.target.value===""||!Number.isFinite(start)||!Number.isFinite(end)||start<0||
      (clip.kind!=="image"&&end>clip.duration+.001)||end<=start){
    $("#vmsg").textContent="Choose a valid range. The end must be after the start.";syncClips();return;
   }
-  const offset=clipOffset(clip);
+  const offset=clipOffset(clip),source=sourceClip===clip&&!switching?(clip.kind==="image"?clip.start+(projectTime()-offset)*clip.speed:video.currentTime):clip.start;
   clip[key]=key==="end"&&clip.kind!=="image"?Math.min(value,clip.duration):value;
-  changedClips(offset);
+  changedClips(offset+Math.max(0,Math.min(clipLength(clip)-.001,(source-clip.start)/clip.speed)));
  };
 }
 $("#clipSplit").onclick=()=>{
@@ -977,48 +963,6 @@ $("#clipSplit").onclick=()=>{
  if(point<=clip.start+.1||point>=clip.end-.1){$("#vmsg").textContent="Move the playhead inside the selected clip before splitting.";return}
  const next={...clip,start:point,fade:"cut"};clip.end=point;
  clips.splice(++clipIndex,0,next);changedClips(t);
-};
-$("#clipDuplicate").onclick=()=>{
- if(recording||!clips[clipIndex])return;
- const duplicate={...clips[clipIndex]};
- clips.splice(++clipIndex,0,duplicate);changedClips();
-};
-$("#clipResetEffects").onclick=()=>{
- const clip=clips[clipIndex];
- if(!clip||recording)return;
- Object.assign(clip,{speed:1,zoom:100,x:50,y:50,look:"none",rotation:0,fade:"cut",
-  gain:100,brightness:100,contrast:100,saturation:100,flip:0,framing:"fill"});
- changedClips();
-};
-$("#clipFreeze").onclick=async()=>{
- const clip=clips[clipIndex];
- if(!clip||clip.kind==="image"||recording)return;
- const start=clipOffset(clip),at=projectTime(),end=start+clipLength(clip);
- const applies=at>=start&&at<end;
- const time=applies?at:start;
- stopPreview();
- await goTo(time);
- if(recording||sourceClip!==clip||switching||!video.videoWidth)return;
- const index=clips.indexOf(clip);
- if(index<0)return;
- const frameTime=video.currentTime,canvas=document.createElement("canvas"),scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
- canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
- canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
- canvas.getContext("2d").drawImage(video,0,0,canvas.width,canvas.height);
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
- if(!blob||recording||clips[index]!==clip)return;
- try{
-  const still=await readVisual(new File([blob],"Freeze frame.png",{type:"image/png"}));
-  if(recording||clips[index]!==clip)return;
-  const freeze={...clip,...still,start:0,end:2,speed:1,fade:"cut",gain:0};
-  if(frameTime>clip.start+.03&&frameTime<clip.end-.03){
-   const tail={...clip,start:frameTime,fade:"cut"};
-   clip.end=frameTime;clipIndex=index+1;clips.splice(clipIndex,0,freeze,tail);
-  }else{
-   clipIndex=frameTime<=clip.start+.03?index:index+1;clips.splice(clipIndex,0,freeze);
-  }
-  changedClips();$("#vmsg").textContent="Freeze frame added. Adjust its duration in Clip.";
- }catch(error){$("#vmsg").textContent=error.message}
 };
 $("#clipRemove").onclick=()=>{
  if(recording||!clips[clipIndex])return;
@@ -1194,9 +1138,10 @@ function paintClip(c,t,v,clip){
  if(!width||!height||(v instanceof HTMLVideoElement&&v.readyState<2))return;
  c.save();
  const rotation=clip?.rotation||0,sideways=rotation%180!==0,coverW=sideways?1920:1080,coverH=sideways?1080:1920;
- const fit=clip?.framing==="fit"?Math.min:Math.max;
- const scale=fit(coverW/width,coverH/height)*(clip?.zoom||100)/100;
- const w=width*scale,h=height*scale;
+ const selectedCrop=clip?.crop,iw=width*(selectedCrop?.w??1),ih=height*(selectedCrop?.h??1);
+ const fit=selectedCrop||clip?.framing==="fit"?Math.min:Math.max;
+ const scale=fit(coverW/iw,coverH/ih)*(selectedCrop?1:(clip?.zoom||100)/100);
+ const w=iw*scale,h=ih*scale;
  c.translate(540,960);c.rotate(rotation*Math.PI/180);
  if(clip?.flip)c.scale(-1,1);
  const adjustment="brightness("+((clip?.brightness??100)/100)+") contrast("+((clip?.contrast??100)/100)+") saturate("+((clip?.saturation??100)/100)+")";
@@ -1204,7 +1149,8 @@ function paintClip(c,t,v,clip){
  const phase=clip?oc((t-clipOffset(clip))/.35):1;
  if(clip?.fade==="black"||clip?.fade==="white")c.globalAlpha=phase;
  if(clip?.fade==="slide")c.translate((1-phase)*coverW,0);
- c.drawImage(v,-w/2+(50-(clip?.x??50))*(w-coverW)/50,-h/2+(50-(clip?.y??50))*(h-coverH)/50,w,h);
+ if(selectedCrop)c.drawImage(v,selectedCrop.x*width,selectedCrop.y*height,iw,ih,-w/2,-h/2,w,h);
+ else c.drawImage(v,-w/2+(50-(clip?.x??50))*(w-coverW)/50,-h/2+(50-(clip?.y??50))*(h-coverH)/50,w,h);
  c.restore();
 }
 function render(c,t,v,preview=false,clip=sourceClip){
@@ -1226,9 +1172,7 @@ function render(c,t,v,preview=false,clip=sourceClip){
  if(segments.some(seg=>seg.t==="cta")||t>=PL.D-3)drawDisclosure(c);
  c.save();c.textBaseline="middle";brandTag(c,t);c.restore();
  drawCaptions(c,t);
- if(preview&&$("#guides").checked){
-  c.save();c.setLineDash([18,12]);c.strokeStyle="#ffe16b";c.lineWidth=5;c.strokeRect(60,230,870,1268);c.restore();
- }
+
 }
 function drawDisclosure(c){
  c.save();c.textAlign="center";c.textBaseline="middle";c.font=F(36,"600");
@@ -1241,7 +1185,7 @@ function previewFrame(){
  const time=scrubState?.time??projectTime(),context=$("#pc").getContext("2d");
  if(scrubState)drawScrub(context,scrubState);
  else if(sourceClip&&!switching&&(previewPhoto||video.readyState>=2)){
-  video.volume=Number($("#volume").value)*sourceClip.gain/10000;
+  applyOriginalMute();
   render(context,time,previewPhoto||video,true,sourceClip);
  }
  syncAudioPreview(time);
@@ -1254,7 +1198,6 @@ function previewFrame(){
 
 let edits={},activeScene=null,recording=false;
 const undoStack=[],redoStack=[];
-const positionIds=["posX","posY","scale"];
 const copy=value=>JSON.parse(JSON.stringify(value));
 const editFor=seg=>edits[seg.key]||{
  text:{x:50,y:50,size:100},emoji:{x:50,y:32,size:100},
@@ -1269,12 +1212,6 @@ function checkpoint(){
  invalidate();
 }
 function syncPosition(){
- const seg=selected(),target=$("#target").value;
- const position=(seg?editFor(seg)[target]:null)||{x:50,y:50,size:100};
- positionIds.forEach((id,i)=>{
-  const control=$("#"+id);control.value=position[["x","y","size"][i]];
-  control.disabled=!seg||recording||target==="none";
- });
  $("#undo").disabled=recording||!undoStack.length;
  $("#redo").disabled=recording||!redoStack.length;
  $("#phoneUndo").disabled=$("#undo").disabled;
@@ -1288,12 +1225,10 @@ function syncEditor(){
  menu.replaceChildren(...scenes.map(seg=>new Option(LAB[seg.t],seg.key)));
  menu.value=activeScene||"";
  const seg=selected(),edit=seg&&editFor(seg);
- ["scene","sceneStart","sceneEnd","emoji","highlight","target","resetScene",...positionIds].forEach(id=>{
+ ["scene","emoji","highlight"].forEach(id=>{
   $("#"+id).disabled=!seg||recording;
  });
  $("#backFrame").disabled=$("#nextFrame").disabled=$("#play").disabled=!clips.length||recording;
- $("#sceneStart").value=seg?+seg.a.toFixed(3):"";
- $("#sceneEnd").value=seg?+Math.min(seg.b,PL.D).toFixed(3):"";
  $("#emoji").value=edit?.symbol||"";
  $("#highlight").value=edit?.shape||"";
  $("#overlayHint").textContent=seg?"Choose Circle or Arrow, then drag it in the preview or use the position sliders.":"Add a clip to use scene overlays.";
@@ -1334,7 +1269,7 @@ window.addEventListener("pointercancel",()=>{if(scrubPointer)releaseScrub()});
 $("#backFrame").onclick=()=>{stopPreview();seekTo(projectTime()-1/30)};
 $("#nextFrame").onclick=()=>{stopPreview();seekTo(projectTime()+1/30)};
 $("#scene").onchange=e=>selectScene(PL.segs.find(seg=>seg.key===e.target.value));
-$("#volume").oninput=e=>{video.volume=e.target.value/100;invalidate()};
+$("#volume").oninput=()=>{applyOriginalMute();invalidate()};
 for(const [id,key] of [["emoji","symbol"],["highlight","shape"]]){
  $("#"+id).onchange=e=>{
   const seg=selected();
@@ -1385,47 +1320,12 @@ for(const [id,apply] of [
   selectScene(seg);
  };
 }
-for(const id of ["sceneStart","sceneEnd"]){
- $("#"+id).onchange=()=>{
-  const seg=selected(),start=$("#sceneStart").valueAsNumber,end=$("#sceneEnd").valueAsNumber;
-  if(!seg||recording)return;
-  if(!(start>=0&&end>start&&end<=PL.D+.001)){
-   $("#timingMessage").textContent="Enter a start and end within the clip. The end must follow the start.";
-   syncEditor();return;
-  }
-  $("#timingMessage").textContent="";
-  checkpoint();
-  const edit=editFor(seg);
-  edits[seg.key]=Object.assign(edit,{start,end:Math.min(end,PL.D)});
-  refresh();
-  selectScene(selected());
- };
-}
-positionIds.forEach((id,i)=>{
- const control=$("#"+id);
- let changing=false;
- control.oninput=()=>{
-  const seg=selected();
-  if(!seg||recording)return;
-  if(!changing){checkpoint();changing=true}
-  const edit=editFor(seg);
-  const position=edit[$("#target").value];if(!position)return;
-  position[["x","y","size"][i]]=+control.value;
-  edits[seg.key]=edit;
-  syncPosition();
- };
- control.onchange=control.onblur=()=>{changing=false};
-});
 function restore(from,to){
  if(recording||!from.length)return;
  to.push(copy(edits));edits=from.pop();refresh();
 }
 $("#undo").onclick=()=>restore(undoStack,redoStack);
 $("#redo").onclick=()=>restore(redoStack,undoStack);
-$("#resetScene").onclick=()=>{
- if(!selected()||recording)return;
- checkpoint();delete edits[activeScene];refresh();
-};
 const deleteDock=$("#deleteDock"),deleteHint=$("#deleteHint"),deleteConfirm=$("#deleteConfirm"),deleteCancel=$("#deleteCancel");
 let deleteAction;
 const overlayNames={text:"scene text",emoji:"emoji",highlight:"highlight"};
@@ -1708,6 +1608,10 @@ $("#captionRemove").onclick=()=>{
  if(!captions[captionIndex]||recording)return;
  captions.splice(captionIndex,1);captionIndex=Math.max(0,captionIndex-1);syncCaptions();invalidate();
 };
+$("#captionY").oninput=e=>{
+ const caption=captions[captionIndex];if(!caption||recording)return;
+ caption.y=e.target.valueAsNumber;invalidate();
+};
 function drawCaptions(c,time){
  const active=captions.filter(item=>item.text.trim()&&time>=item.start&&time<item.end);
  c.save();c.textAlign="center";c.textBaseline="middle";
@@ -1862,7 +1766,7 @@ function syncAudioPreview(t){
   if(media.paused&&!item.starting){item.starting=true;media.play().catch(()=>{}).finally(()=>{item.starting=false})}
  }
 }
-const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","guides","mode","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic"];
+const draftFields=["hook","pname","r0","r1","r2","bef","aft","b0","b1","b2","price","rate","cta","volume","okP","okR","muteOriginal","mode","promptFill","promptProduct","promptBuyer","promptProblem","promptPlatform","promptFacts","hashtagProduct","hashtagTopic","hashtagPlatform"];
 let activeProject=null,projectIndexRequest=0;
 function draftDb(){
  return new Promise((resolve,reject)=>{
@@ -2090,7 +1994,7 @@ async function decodeBackup(file){
    fade:["cut","black","white","slide"].includes(item.fade)?item.fade:"cut",
    gain:validNumber(item.gain,0,100,"clip volume"),brightness:validNumber(item.brightness??100,0,250,"brightness"),
    contrast:validNumber(item.contrast??100,0,250,"contrast"),saturation:validNumber(item.saturation??100,0,300,"saturation"),
-   flip:item.flip===1?1:0,framing:item.framing==="fit"?"fit":"fill"
+   flip:item.flip===1?1:0,framing:item.framing==="fit"?"fit":"fill",crop:normalizeCrop(item.crop),muted:item.muted===true
   };
  });
  const audio=validList(manifest.audio,"audio").map(item=>{
@@ -2221,7 +2125,7 @@ $("#make").onclick=async()=>{
    if(clip.kind==="image"){players[index]={clip,media:await loadPhoto(clip.url)};return}
    const media=document.createElement("video");media.playsInline=true;media.preload="auto";
    const gain=audio.createGain();
-   gain.gain.value=Number($("#volume").value)*clip.gain/10000;
+   gain.gain.value=originalGain(clip);
    audio.createMediaElementSource(media).connect(gain).connect(destination);
    players[index]={clip,media};
    await loadAt(media,clip,clip.start);
@@ -2528,6 +2432,7 @@ function syncPhoneBrand(){
  if(!B.logo)logo.removeAttribute("src");
 }
 function closePhoneTool(restoreFocus=false){
+ closeCrop();
  phoneInspector.classList.remove("is-open");
  for(const button of document.querySelectorAll("[data-phone-tool]"))button.setAttribute("aria-expanded","false");
  phoneTool="";
@@ -2537,6 +2442,7 @@ function openPhoneTool(tool,button){
  if(!phoneLayout.matches||currentWorkflow!=="studio")return;
  const item=phoneTools[tool];
  if(!item)return;
+ if(item.tab!=="Clip")closeCrop();
  if(button&&phoneTool===tool){closePhoneTool(true);return}
  lastPhoneButton=button||document.querySelector('[data-phone-tool="'+tool+'"]');
  phoneTool=tool;phoneTitle.textContent=item.title;
@@ -2722,13 +2628,28 @@ function hashtagLabel(value){
 function currentHashtagProduct(){
  return $("#hashtagProduct").value.trim()||currentPromptContext().product;
 }
+const seoPlatforms={
+ tiktok:{label:"TikTok",search:term=>"https://www.tiktok.com/search?q="+encodeURIComponent(term)},
+ facebook:{label:"Facebook",search:term=>"https://www.facebook.com/search/top/?q="+encodeURIComponent(term)},
+ lazada:{label:"Lazada",search:term=>"https://www.lazada.com.ph/catalog/?q="+encodeURIComponent(term),store:true},
+ shopee:{label:"Shopee",search:term=>"https://shopee.ph/search?keyword="+encodeURIComponent(term),store:true}
+};
+function currentSeoPlatform(){
+ return seoPlatforms[$("#hashtagPlatform").value]||seoPlatforms.tiktok;
+}
 function generateProductTags(product,topic=""){
- const name=hashtagLabel(product);
+ const name=hashtagLabel(product),platform=$("#hashtagPlatform").value;
  if(!name||!/[\p{L}]/u.test(name))return [];
  const category=hashtagRules.find(([pattern])=>pattern.test(product))?.[1]||[];
  const intent={pf:"InUse",ba:"BeforeAfter",r3:"ProductDetails",un:"Unboxing",pp:"ListingCheck",free:"Video"}[recipe]||"Video";
- const candidates=[name,hashtagLabel(topic),category[0],name+"PH",category[1],name+intent,category[2],
-  name+"Finds",name+"Ideas",name+"Demo"];
+ const byPlatform={
+  tiktok:[name+"PH",name+intent,category[1]],
+  facebook:[category[1],name+"Tips",name+"PH"],
+  lazada:[name+"OnLazada",name+"LazadaPH",category[1]],
+  shopee:[name+"OnShopee",name+"ShopeePH",category[1]]
+ };
+ const candidates=[name,hashtagLabel(topic),category[0],...(byPlatform[platform]||byPlatform.tiktok),
+  category[2],name+intent,name+"Ideas",name+"Finds",name+"Demo"];
  const seen=new Set();
  return candidates.flatMap(value=>{
   const tag=(value||"").slice(0,78),key=tag.toLowerCase();
@@ -2737,20 +2658,139 @@ function generateProductTags(product,topic=""){
  }).slice(0,5);
 }
 function refreshHashtags(){
- const product=currentHashtagProduct(),topic=$("#hashtagTopic").value.trim(),tags=generateProductTags(product,topic);
+ const product=currentHashtagProduct(),topic=$("#hashtagTopic").value.trim(),platform=currentSeoPlatform();
+ const tags=generateProductTags(product,topic);
  $("#hashtagOutput").value=tags.join(" ");
  $("#hashtagCopy").disabled=!tags.length;
- $("#hashtagStatus").textContent=tags.length?"Five suggested tags for "+product+".":"Enter a product name to generate five hashtags.";
+ $("#hashtagStatus").textContent=tags.length?"Five suggested "+platform.label+" tags for "+product+".":"Enter a product name to generate five hashtags.";
  $("#hashtagResearch").hidden=!tags.length;
+ $("#storeSeo").hidden=!platform.store||!tags.length;
+ const category=hashtagRules.find(([pattern])=>pattern.test(product))?.[1]||[];
+ const descriptive=category.filter(tag=>!/(?:PH|Finds|Ideas)$/.test(tag)).slice(0,2).map(tag=>tag.replace(/([a-z])([A-Z])/g,"$1 $2").toLowerCase());
+ const phrases=[product,topic,...descriptive].filter(Boolean);
+ $("#storeKeywords").value=[...new Map(phrases.map(phrase=>[phrase.toLowerCase(),phrase])).values()].join(" · ");
+ $("#hashtagTikTokTrends").hidden=platform!==seoPlatforms.tiktok;
  if(tags.length){
   const term=[product,topic].filter(Boolean).join(" ");
-  $("#hashtagSearch").href="https://www.tiktok.com/search?q="+encodeURIComponent(term);
+  $("#hashtagSearch").href=platform.search(term);
+  $("#hashtagSearch").textContent="Search on "+platform.label;
   $("#hashtagTrends").href="https://trends.google.com/trends/explore?geo=PH&q="+encodeURIComponent(product);
  }
 }
 $("#hashtagProduct").oninput=$("#hashtagTopic").oninput=refreshHashtags;
+$("#hashtagPlatform").onchange=refreshHashtags;
 $("#hashtagCopy").onclick=()=>copyPromptText($("#hashtagOutput").value,$("#hashtagOutput"),$("#hashtagStatus"));
+$("#keywordCopy").onclick=()=>copyPromptText($("#storeKeywords").value,$("#storeKeywords"),$("#hashtagStatus"));
 
+
+const cropCanvas=$("#cropCanvas"),cropContext=cropCanvas.getContext("2d");
+const fullCrop={x:0,y:0,w:1,h:1};
+let cropClip=null,cropDrag=null,cropFrame=null;
+function normalizeCrop(raw){
+ if(!raw)return null;
+ const {x,y,w,h}=raw;
+ if(![x,y,w,h].every(Number.isFinite)||x<0||y<0||w<.029||h<.029||x+w>1.000001||y+h>1.000001)return null;
+ return {x,y,w,h};
+}
+function drawCropEditor(){
+ if(!cropClip||!cropFrame)return;
+ const width=cropCanvas.width,height=cropCanvas.height;
+ cropContext.clearRect(0,0,width,height);cropContext.drawImage(cropFrame,0,0,width,height);
+ const box=cropClip.crop||fullCrop,x=box.x*width,y=box.y*height,w=box.w*width,h=box.h*height;
+ cropContext.fillStyle="#0009";
+ cropContext.fillRect(0,0,width,y);cropContext.fillRect(0,y,x,h);
+ cropContext.fillRect(x+w,y,width-x-w,h);cropContext.fillRect(0,y+h,width,height-y-h);
+ const unit=Math.max(2,Math.max(width,height)/200);
+ cropContext.strokeStyle="#fff";cropContext.lineWidth=unit;cropContext.strokeRect(x+unit/2,y+unit/2,w-unit,h-unit);
+ cropContext.fillStyle="#ffd64a";
+ for(const [xx,yy] of [[x,y],[x+w,y],[x,y+h],[x+w,y+h]]){
+  const d=unit*3;cropContext.fillRect(Math.max(0,Math.min(width-d,xx-d/2)),Math.max(0,Math.min(height-d,yy-d/2)),d,d);
+ }
+}
+function closeCrop(){
+ cropClip=null;cropFrame=null;cropDrag=null;
+ $("#cropEditor").hidden=true;$("#panelClip").classList.remove("cropping");$("#clipCrop").setAttribute("aria-expanded","false");
+}
+async function openCrop(){
+ const clip=clips[clipIndex];
+ if(!clip||recording)return;
+ if(cropClip===clip){closeCrop();return}
+ const time=sourceClip===clip?projectTime():clipOffset(clip);
+ stopPreview();cropClip=clip;cropFrame=null;
+ $("#cropEditor").hidden=false;$("#panelClip").classList.add("cropping");$("#clipCrop").setAttribute("aria-expanded","true");
+ $("#cropEditor").scrollIntoView({block:"nearest"});
+ $("#cropStatus").textContent="Loading crop preview…";
+ const inspect=async()=>{
+  if(cropClip!==clip)return;
+  const visual=previewPhoto||video,{width,height}=mediaSize(visual);
+  if(sourceClip!==clip||!width||(!previewPhoto&&video.readyState<2)){
+   try{if(clip.kind!=="image")await loadAt(video,clip,clip.start+(time-clipOffset(clip))*clip.speed)}
+   catch(error){if(cropClip===clip)$("#cropStatus").textContent=error.message;return}
+  }
+  if(cropClip!==clip)return;
+  const source=previewPhoto||video,size=mediaSize(source);
+  if(!size.width||!size.height)return;
+  const scale=Math.min(1,640/Math.max(size.width,size.height));
+  cropFrame=document.createElement("canvas");
+  cropFrame.width=cropCanvas.width=Math.round(size.width*scale);
+  cropFrame.height=cropCanvas.height=Math.round(size.height*scale);
+  cropFrame.getContext("2d").drawImage(source,0,0,cropFrame.width,cropFrame.height);
+  $("#cropStatus").textContent="Drag a corner to resize or drag inside the box to move it.";
+  drawCropEditor();cropCanvas.scrollIntoView({block:"nearest"});
+ };
+ await goTo(time);await inspect();
+}
+function cropPoint(event){
+ const rect=cropCanvas.getBoundingClientRect();
+ return {x:cl((event.clientX-rect.left)/rect.width),y:cl((event.clientY-rect.top)/rect.height),width:rect.width,height:rect.height};
+}
+function setClipCrop(crop){
+ if(!cropClip)return;
+ cropClip.crop=normalizeCrop(crop);
+ invalidate();drawCropEditor();
+}
+cropCanvas.onpointerdown=event=>{
+ if(!cropClip||!cropFrame||recording||!event.isPrimary||event.button!==0)return;
+ const point=cropPoint(event),box=cropClip.crop||fullCrop;
+ const right=box.x+box.w,bottom=box.y+box.h;
+ const corners=[[box.x,box.y,right,bottom],[right,box.y,box.x,bottom],[box.x,bottom,right,box.y],[right,bottom,box.x,box.y]];
+ const corner=corners.find(([x,y])=>Math.hypot((x-point.x)*point.width,(y-point.y)*point.height)<=26);
+ const inside=point.x>=box.x&&point.x<=right&&point.y>=box.y&&point.y<=bottom;
+ cropDrag={id:event.pointerId,point,box,anchor:corner?[corner[2],corner[3]]:inside?null:[point.x,point.y]};
+ cropCanvas.setPointerCapture(event.pointerId);
+};
+cropCanvas.onpointermove=event=>{
+ if(!cropDrag||event.pointerId!==cropDrag.id)return;
+ const current=cropPoint(event),{anchor,box,point}=cropDrag;
+ if(!anchor){
+  setClipCrop({x:Math.max(0,Math.min(1-box.w,box.x+current.x-point.x)),y:Math.max(0,Math.min(1-box.h,box.y+current.y-point.y)),w:box.w,h:box.h});
+  return;
+ }
+ const [x,y]=anchor,w=Math.abs(x-current.x),h=Math.abs(y-current.y);
+ if(w>=.03&&h>=.03)setClipCrop({x:Math.min(x,current.x),y:Math.min(y,current.y),w,h});
+};
+cropCanvas.onpointerup=cropCanvas.onpointercancel=cropCanvas.onlostpointercapture=()=>{cropDrag=null};
+$("#clipCrop").onclick=openCrop;
+$("#cropReset").onclick=()=>setClipCrop(null);
+$("#cropDone").onclick=closeCrop;
+function originalGain(clip){
+ return $("#muteOriginal").checked||clip?.muted?0:Number($("#volume").value)*(clip?.gain??100)/10000;
+}
+function applyOriginalMute(){
+ video.muted=originalGain(sourceClip)===0;
+ video.volume=originalGain(sourceClip);
+}
+function syncClipMute(clip){
+ const button=$("#clipMute");
+ button.disabled=!clip||clip.kind==="image"||recording;
+ button.setAttribute("aria-pressed",String(!!clip?.muted));
+ button.textContent=clip?.muted?"Unmute this clip":"Mute this clip";
+}
+$("#clipMute").onclick=()=>{
+ const clip=clips[clipIndex];if(!clip||recording)return;
+ clip.muted=!clip.muted;syncClipMute(clip);applyOriginalMute();invalidate();
+};
+$("#muteOriginal").onchange=()=>{applyOriginalMute();invalidate()};
 
 showWorkflow("recipeStep",{scroll:false});syncPhoneMode();syncPhoneBrand();
 const ideaList=$("#ideaList");
