@@ -280,6 +280,16 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 #projectBackups summary{cursor:pointer;font-weight:700}
 #projectBackups p{margin:8px 0}
 #backupStatus{margin-top:8px}
+#mediaCount{font-weight:700;margin:8px 0 0}
+#uploadNotice{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:#12091b99;color:white;cursor:pointer}
+#uploadNotice[hidden]{display:none!important}
+#uploadNotice>div{background:#382259;border:2px solid #ffd64a;padding:20px 30px;border-radius:15px;text-align:center}
+#uploadNotice strong{display:block;font-size:25px;color:#ffd64a}
+#uploadNotice small{display:block;margin-top:8px}
+#captionText{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--muted);border-radius:8px;padding:8px;resize:vertical}
+#promptSearch{width:100%}
+#promptSelections{margin-top:8px;max-height:min(44dvh,330px)}
+#promptAdvanced{margin:12px 0}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -343,6 +353,11 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 
 </div>
 <section id="promptLibrary" data-workflow-panel tabindex="-1" hidden><details><summary>Prompt library</summary>
+<label for="promptSearch">Find a prompt</label><input type="text" id="promptSearch" placeholder="Search hooks, scripts, captions…">
+<div id="promptSelections"></div>
+<div class="project-bar"><button id="runPrompts" type="button" disabled>Run selected</button><button id="clearPrompts" type="button" disabled>Clear selection</button></div>
+<div id="promptRunStatus" role="status"></div><div id="promptResults"></div>
+<details id="promptAdvanced"><summary>Prompt details and original text</summary>
 <div class="controls">
 <label for="promptSource">Source<select id="promptSource"><option value="">All sources</option><option>Student Guide</option><option>Affiliate Tiny Apps Lab</option></select></label>
 <label for="promptChoice">Prompt or template<select id="promptChoice"></select></label>
@@ -361,10 +376,7 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <div id="promptLineTools" hidden><label for="promptLine">Use a line in this project</label><select id="promptLine"></select>
 <div class="project-bar"><button id="usePromptLine" type="button">Use line</button></div></div>
 <div class="project-bar"><button id="queuePrompt" type="button">Select this prompt</button><button id="copyPrompt" type="button">Copy text</button><button id="resetPrompt" type="button">Reset text</button></div>
-<details id="promptBatch"><summary id="promptBatchTitle">Choose multiple prompts</summary>
-<div id="promptSelections"></div></details>
-<div class="project-bar"><button id="runPrompts" type="button" disabled>Run selected</button><button id="clearPrompts" type="button" disabled>Clear selection</button></div>
-<div id="promptRunStatus" role="status"></div><div id="promptResults"></div>
+</details>
 <div id="promptExternalPack" hidden><label for="promptPackText">Prompts for an external AI tool</label><textarea id="promptPackText" rows="4" readonly></textarea><button id="copyPromptPack" type="button">Copy AI prompt batch</button></div>
 <div id="promptStatus" role="status"></div>
 </details></section>
@@ -391,7 +403,9 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 </div>
 <div id="clipStep" data-workflow-panel role="tabpanel" aria-labelledby="workflowClips" tabindex="-1" hidden>
 <section id="clipImport"><h2><b>2</b>Add photos and videos</h2>
-<input type="file" id="vf" accept="image/*,video/*,.mov,.m4v,.heic,.heif" multiple><div id="vmsg"></div>
+<button type="button" id="chooseMedia">Add photos or videos</button>
+<input type="file" id="vf" accept="image/*,video/*,.mov,.m4v,.heic,.heif" multiple hidden>
+<p id="mediaCount" role="status">No media added yet</p><div id="vmsg"></div>
 <video id="pre" hidden playsinline></video></section>
 <section id="clipIdeas"><h2>Video suggestions</h2>
 <p id="ideaStatus" role="status">Add a clip to get framing and editing suggestions.</p>
@@ -466,17 +480,27 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <div class="tool-panel" id="panelText" role="tabpanel" aria-labelledby="tabText" hidden>
 <button type="button" id="captionAdd">Add caption at playhead</button>
 <label for="captionMenu">Captions</label><select id="captionMenu"></select>
-<label for="captionText">Caption text</label><input type="text" id="captionText" maxlength="150">
+<label for="captionText">Caption text</label><textarea id="captionText" maxlength="150" rows="2" placeholder="Type a caption here…"></textarea>
 <div class="controls"><label>Start (s)<input id="captionIn" type="number" min="0" step=".01"></label><label>End (s)<input id="captionOut" type="number" min="0" step=".01"></label></div>
 <label for="captionStyle">Caption style</label><select id="captionStyle"><option value="none">None (plain text)</option><option value="clean">Clean</option><option value="bold">Bold yellow</option><option value="soft">Soft lavender</option></select>
+<div class="controls">
+<label>Font<select id="captionFont"><option value="auto">Preset font</option><option value="sans">Sans</option><option value="serif">Serif</option><option value="impact">Bold display</option><option value="mono">Monospace</option><option value="rounded">Rounded</option></select></label>
+<label>Font size<input id="captionSize" type="number" min="28" max="120" step="1" value="66"></label>
+<label>Animation<select id="captionMotion"><option value="none">None</option><option value="fade">Fade</option><option value="pop">Pop in</option><option value="slide">Slide up</option></select></label>
+<label>Vertical position<input id="captionY" type="range" min="16" max="73" value="57"></label>
+</div>
 <button type="button" id="captionRemove">Delete caption</button><div id="captionStatus" role="status"></div>
 </div>
 <div class="tool-panel" id="panelAudio" role="tabpanel" aria-labelledby="tabAudio" hidden>
 <label for="audioFile">Add music, voice or sound effects</label><input id="audioFile" type="file" accept="audio/*" multiple>
 <button type="button" id="recordVoice">Record voice-over</button>
-<details><summary>Sound effects</summary><label for="soundEffect">Choose an effect</label><div class="row"><select id="soundEffect"><option value="">None</option><option value="pop">Pop</option><option value="ding">Ding</option><option value="whoosh">Whoosh</option></select><button id="addEffect" type="button" disabled>Add sound effect</button></div></details>
+<details><summary>Sound effects</summary><label for="soundEffect">Choose an effect</label><div class="row"><select id="soundEffect"><option value="">None</option><option value="pop">Pop</option><option value="ding">Ding</option><option value="whoosh">Whoosh</option></select><button id="replayEffect" type="button" disabled>Preview</button><button id="addEffect" type="button" disabled>Add sound effect</button></div></details>
 <label for="audioMenu">Audio layers</label><select id="audioMenu"></select>
 <div class="controls"><label>Starts at (s)<input id="audioAt" type="number" min="0" step=".01"></label><label>Layer volume<input id="audioGain" type="range" min="0" max="100"></label></div>
+<details><summary>Audio fades</summary><div class="controls">
+<label>Fade in (s)<input id="audioFadeIn" type="number" min="0" max="30" step="0.1" value="0"></label>
+<label>Fade out (s)<input id="audioFadeOut" type="number" min="0" max="30" step="0.1" value="0"></label>
+</div></details>
 <label>Original audio <input id="volume" type="range" min="0" max="100" value="100"></label>
 <button type="button" id="audioRemove">Delete audio layer</button><div id="audioStatus" role="status"></div>
 </div>
@@ -527,11 +551,14 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <video id="out" class="tall" controls playsinline style="display:none"></video>
 <p><a id="dl" style="display:none"><button class="alt" type="button">⬇ Download my video</button></a></p></section>
 </main>
+<div id="uploadNotice" role="alertdialog" aria-modal="true" aria-labelledby="uploadNoticeTitle" tabindex="-1" hidden>
+<div><strong id="uploadNoticeTitle">UPLOADED!</strong><span id="uploadNoticeDetail"></span><small>Tap anywhere to continue</small></div>
+</div>
 <dialog id="quickDialog" aria-labelledby="quickTitle">
 <div class="quick-head"><h2 id="quickTitle">Quick Edit</h2><button type="button" id="quickClose">Close</button></div>
 <p id="quickProgress"></p>
 <div data-quick-step="0">
-<label for="quickVideo">Choose photos or videos</label><input type="file" id="quickVideo" accept="image/*,video/*,.mov,.m4v,.heic,.heif" multiple>
+<button type="button" id="chooseQuickMedia">Choose photos or videos</button><input type="file" id="quickVideo" accept="image/*,video/*,.mov,.m4v,.heic,.heif" multiple hidden>
 <p id="quickClips" role="status"></p>
 </div>
 <div data-quick-step="1" hidden><label for="quickRecipe">Recipe</label><select id="quickRecipe"></select></div>
@@ -851,6 +878,7 @@ async function readAsset(file,kind){
  finally{media.removeAttribute("src");media.load()}
 }
 function syncClips(){
+ $("#mediaCount").textContent=clips.length?clips.length+" item"+(clips.length===1?"":"s")+" in this project":"No media added yet";
  $("#phoneAddClip").hidden=clips.length>0||recording;
  const menu=$("#clipMenu"),clip=clips[clipIndex];
  $("#clipOrder").hidden=clips.length<2;
@@ -899,9 +927,8 @@ function changedClips(time){
 async function importClips(e){
  const files=[...e.target.files];e.target.value="";
  if(!files.length||recording)return;
- e.target.disabled=true;const errors=[];
+ e.target.disabled=true;const errors=[],first=clips.length;
  try{
-  const first=clips.length;
   for(const file of files){
    try{
     const asset=await readVisual(file);
@@ -914,6 +941,7 @@ async function importClips(e){
   $("#vmsg").textContent=errors.join(" ")||"Media is ready. Photos start at 3 seconds. Adjust the duration in Clip.";
  if($("#recipeAutofill").checked)allowAutofill(true);
  if(quickDialog.open){syncQuickEdit();$("#quickStatus").textContent=errors.join(" ")}
+ if(clips.length>first)notifyUploaded(clips.length-first);
  }finally{e.target.disabled=recording}
 }
 $("#vf").onchange=$("#quickVideo").onchange=importClips;
@@ -1196,13 +1224,14 @@ function drawDisclosure(c){
 }
 function previewFrame(){
  advancePreview();
- const time=projectTime(),context=$("#pc").getContext("2d");
- if(sourceClip&&!switching&&(previewPhoto||video.readyState>=2)){
+ const time=scrubState?.time??projectTime(),context=$("#pc").getContext("2d");
+ if(scrubState)drawScrub(context,scrubState);
+ else if(sourceClip&&!switching&&(previewPhoto||video.readyState>=2)){
   video.volume=Number($("#volume").value)*sourceClip.gain/10000;
   render(context,time,previewPhoto||video,true,sourceClip);
  }
  syncAudioPreview(time);
- syncClock();
+ syncClock(time);
  const mark=$("#mk"),duration=projectLength();
  syncPhonePlayhead(time,duration);
  if(mark&&duration)mark.style.left=(time/duration*100)+"%";
@@ -1274,15 +1303,20 @@ function timeText(seconds){
  const tenths=Math.floor(seconds*10);
  return Math.floor(tenths/600)+":"+String(Math.floor(tenths/10)%60).padStart(2,"0")+"."+tenths%10;
 }
-function syncClock(){
- const duration=projectLength(),time=projectTime();
- $("#seek").value=time;
+function syncClock(time){
+ const duration=projectLength();
+ if(!scrubState)$("#seek").value=time;
  const stamp=timeText(time)+" / "+timeText(duration);
  if($("#time").value!==stamp)$("#time").value=stamp;
 }
 $("#mode").onchange=e=>$("#studio").classList.toggle("advanced",e.target.value==="Advanced");
 $("#target").onchange=syncPosition;
-$("#seek").oninput=e=>seekTo(+e.target.value);
+$("#seek").oninput=e=>scrubInput(+e.target.value);
+$("#seek").onpointerdown=()=>{scrubPointer=true};
+function releaseScrub(){scrubPointer=false;finishScrub()}
+$("#seek").onchange=releaseScrub;
+window.addEventListener("pointerup",()=>{if(scrubPointer)releaseScrub()});
+window.addEventListener("pointercancel",()=>{if(scrubPointer)releaseScrub()});
 $("#backFrame").onclick=()=>{stopPreview();seekTo(projectTime()-1/30)};
 $("#nextFrame").onclick=()=>{stopPreview();seekTo(projectTime()+1/30)};
 $("#scene").onchange=e=>selectScene(PL.segs.find(seg=>seg.key===e.target.value));
@@ -1566,6 +1600,7 @@ function drawTimedTrack(id,items,select){
  track.replaceChildren();
  if(!duration)return;
  items.forEach((item,index)=>{
+  if(id==="captionTrack"&&!item.text.trim())return;
   const end=Math.min(duration,item.end??(item.start+(Number.isFinite(item.duration)?item.duration:item.preview.duration||duration)));
   if(end<=item.start)return;
   const button=document.createElement("button");
@@ -1593,33 +1628,65 @@ function drawTimedTrack(id,items,select){
  });
  track.style.height=Math.max(30,items.length*30)+"px";
 }
-function syncCaptions(){
- const menu=$("#captionMenu");menu.replaceChildren(...captions.map((item,index)=>new Option(item.text,index)));
- menu.value=captionIndex;
- const caption=captions[captionIndex];
- for(const [id,key] of Object.entries({captionText:"text",captionIn:"start",captionOut:"end",captionStyle:"style"})){
-  const control=$("#"+id);control.disabled=!caption||recording;
-  if(caption)control.value=typeof caption[key]==="number"?+caption[key].toFixed(3):caption[key];
- }
- $("#captionRemove").disabled=!caption||recording;
- $("#captionTrack").closest(".caption-lane").classList.toggle("is-empty",!captions.length);
+const captionControls={captionIn:"start",captionOut:"end",captionStyle:"style",captionFont:"font",captionSize:"size",captionMotion:"motion",captionY:"y"};
+const captionDefaults={style:"none",font:"auto",size:66,motion:"none",y:57};
+const captionFonts={sans:"Arial, sans-serif",serif:"Georgia, serif",impact:"Impact, sans-serif",mono:"monospace",rounded:"Trebuchet MS, sans-serif"};
+function syncCaptionTrack(){
+ $("#captionTrack").closest(".caption-lane").classList.toggle("is-empty",!captions.some(item=>item.text.trim()));
  drawTimedTrack("captionTrack",captions,index=>{
   if(phoneLayout.matches)openPhoneTool("text");else $("#tabText").click();$("#captionMenu").value=index;$("#captionMenu").onchange({target:$("#captionMenu")});
  });
 }
+function syncCaptions({keepText=false}={}){
+ const menu=$("#captionMenu");menu.replaceChildren(...captions.map((item,index)=>new Option(item.text.trim()||"Untitled caption",index)));
+ menu.value=captionIndex;menu.disabled=!captions.length||recording;
+ const caption=captions[captionIndex],text=$("#captionText");
+ text.disabled=!projectLength()||recording;
+ if(!keepText)text.value=caption?.text||"";
+ $("#captionAdd").disabled=!projectLength()||recording;
+ for(const [id,key] of Object.entries(captionControls)){
+  const control=$("#"+id),value=caption?.[key]??captionDefaults[key];
+  control.disabled=!caption||recording;
+  if(value!==undefined)control.value=typeof value==="number"?+value.toFixed(3):value;
+ }
+ $("#captionRemove").disabled=!caption||recording;
+ syncCaptionTrack();
+}
+function newCaption(){
+ const duration=projectLength();
+ const start=Math.min(Math.max(0,duration-.1),projectTime());
+ const caption={text:"",start,end:Math.min(duration,start+2),...captionDefaults};
+ captions.push(caption);captionIndex=captions.length-1;
+ return caption;
+}
 $("#captionAdd").onclick=()=>{
- const D=projectLength();if(!D||recording)return;
- const start=Math.min(Math.max(0,D-.1),projectTime());
- captions.push({text:"New caption",start,end:Math.min(D,start+2),style:$("#captionStyle").value||"clean"});
- captionIndex=captions.length-1;syncCaptions();$("#captionText").focus();$("#captionText").select();invalidate();
+ if(!projectLength()||recording)return;
+ if(!captions[captionIndex]||captions[captionIndex].text.trim())newCaption();
+ syncCaptions();$("#captionText").focus();invalidate();
 };
-$("#captionMenu").onchange=e=>{captionIndex=+e.target.value;syncCaptions();seekTo(captions[captionIndex].start)};
-for(const [id,key] of Object.entries({captionText:"text",captionIn:"start",captionOut:"end",captionStyle:"style"})){
+function saveCaptionText(){
+ if(!projectLength()||recording)return;
+ const value=$("#captionText").value;
+ const caption=captions[captionIndex]||(value.trim()?newCaption():null);
+ if(!caption||caption.text===value)return;
+ caption.text=value;syncCaptions({keepText:true});invalidate();
+}
+$("#captionText").oninput=$("#captionText").onchange=saveCaptionText;
+$("#captionMenu").onchange=e=>{
+ captionIndex=+e.target.value;syncCaptions();
+ const caption=captions[captionIndex];if(caption)seekTo(caption.start);
+};
+for(const [id,key] of Object.entries(captionControls)){
  $("#"+id).onchange=e=>{
   const caption=captions[captionIndex];if(!caption||recording)return;
-  const value=e.target.type==="number"?Number(e.target.value):e.target.value.trim();
+  const type=e.target.type,value=type==="number"||type==="range"?e.target.valueAsNumber:e.target.value;
   const next={...caption,[key]:value};
-  if(!next.text||next.start<0||next.end<=next.start||next.end>projectLength()+.001){$("#captionStatus").textContent="Enter caption text and a time range inside the video.";syncCaptions();return}
+  if((key==="start"||key==="end")&&(!Number.isFinite(value)||next.start<0||next.end<=next.start||next.end>projectLength()+.001)){
+   $("#captionStatus").textContent="Choose a caption time inside the video.";syncCaptions();return;
+  }
+  if(key==="size"&&(!Number.isFinite(value)||value<28||value>120)){
+   $("#captionStatus").textContent="Choose a size from 28 to 120.";syncCaptions();return;
+  }
   $("#captionStatus").textContent="";captions[captionIndex]=next;syncCaptions();invalidate();
  };
 }
@@ -1628,26 +1695,37 @@ $("#captionRemove").onclick=()=>{
  captions.splice(captionIndex,1);captionIndex=Math.max(0,captionIndex-1);syncCaptions();invalidate();
 };
 function drawCaptions(c,time){
- const active=captions.filter(item=>time>=item.start&&time<item.end);
+ const active=captions.filter(item=>item.text.trim()&&time>=item.start&&time<item.end);
  c.save();c.textAlign="center";c.textBaseline="middle";
  active.forEach((caption,index)=>{
+  c.save();
   const style=captionStyles[caption.style]||captionStyles.clean;
-  c.font=style.font;
+  const size=caption.size??captionDefaults.size,motion=caption.motion??"none";
+  const age=time-caption.start,remaining=caption.end-time,ease=Math.min(1,age/.24);
+  const rowHeight=size*1.25;
+  c.font=captionFonts[caption.font]?"700 "+size+"px "+captionFonts[caption.font]:style.font.replace(/\d+px/,size+"px");
   const lines=wrap(c,caption.text,780),width=Math.min(865,Math.max(...lines.map(line=>c.measureText(line).width))+54);
-  const y=1090-index*210;
-  if(style.box)rr(c,540-width/2,y-48,width,lines.length*89+15,20,style.box);
-  c.shadowColor=style.box?"transparent":"#000";c.shadowBlur=style.box?0:12;
-  c.fillStyle=style.color;
-  lines.forEach((line,row)=>c.fillText(line,540,y+row*89,780));
+  const y=(caption.y??captionDefaults.y)*19.2-index*rowHeight*2.4;
+  if(motion==="fade")c.globalAlpha=Math.min(1,age/.24,remaining/.24);
+  if(motion==="slide")c.translate(0,(1-ease)*80);
+  if(motion==="pop"){
+   const scale=.76+.24*(1-Math.pow(1-ease,3));c.translate(540,y);c.scale(scale,scale);c.translate(-540,-y);
+  }
+  if(style.box)rr(c,540-width/2,y-rowHeight*.55,width,lines.length*rowHeight+12,20,style.box);
+  c.shadowColor=style.box?"transparent":"#000";c.shadowBlur=style.box?0:12;c.fillStyle=style.color;
+  lines.forEach((line,row)=>c.fillText(line,540,y+row*rowHeight,780));
+  c.restore();
  });
  c.restore();
 }
+
+
 function syncAudio(){
  const menu=$("#audioMenu");menu.replaceChildren(...audioItems.map((item,index)=>new Option(item.name,index)));
  menu.value=audioIndex;
  const item=audioItems[audioIndex];
- for(const [id,key] of Object.entries({audioAt:"start",audioGain:"gain"})){
-  const control=$("#"+id);control.disabled=!item||recording;if(item)control.value=+item[key].toFixed(3);
+ for(const [id,key] of Object.entries({audioAt:"start",audioGain:"gain",audioFadeIn:"fadeIn",audioFadeOut:"fadeOut"})){
+  const control=$("#"+id);control.disabled=!item||recording;if(item)control.value=+(item[key]??0).toFixed(3);
  }
  $("#audioRemove").disabled=!item||recording;
  const mobileOriginal=phoneLayout.matches&&projectLength()>0;
@@ -1669,10 +1747,12 @@ $("#audioFile").onchange=async e=>{
   try{await addAudio(file);$("#audioStatus").textContent="Audio added."}catch(error){$("#audioStatus").textContent=error.message}
  }
 };
-$("#soundEffect").onchange=e=>{$("#addEffect").disabled=!e.target.value||recording};
-$("#addEffect").onclick=async()=>{
- const effect=$("#soundEffect").value;
- if(!effect||recording)return;
+let effectPreview=null,effectUrl="",selectedEffectFile=null;
+function stopSoundPreview(){
+ if(effectPreview){effectPreview.pause();effectPreview=null}
+ if(effectUrl){URL.revokeObjectURL(effectUrl);effectUrl=""}
+}
+function makeSoundEffect(effect){
  const rate=22050,duration=effect==="whoosh"?.46:.26,length=Math.round(rate*duration);
  const bytes=new ArrayBuffer(44+length*2),view=new DataView(bytes);
  for(const [offset,text] of [[0,"RIFF"],[8,"WAVE"],[12,"fmt "],[36,"data"]]){
@@ -1686,8 +1766,28 @@ $("#addEffect").onclick=async()=>{
    :Math.sin(2*Math.PI*(effect==="ding"?920:480)*time)*Math.min(1,time*350)*Math.exp(-progress*6)*.42;
   view.setInt16(44+i*2,value*32767,true);
  }
+ return new File([bytes],effect+".wav",{type:"audio/wav"});
+}
+function previewSoundEffect(){
+ stopSoundPreview();
+ const effect=$("#soundEffect").value;
+ selectedEffectFile=effect?makeSoundEffect(effect):null;
+ $("#addEffect").disabled=!selectedEffectFile||recording;
+ $("#replayEffect").disabled=!selectedEffectFile||recording;
+ if(!selectedEffectFile||recording)return;
+ effectUrl=URL.createObjectURL(selectedEffectFile);
+ const sample=new Audio(effectUrl);effectPreview=sample;
+ sample.onended=()=>{if(effectPreview===sample)stopSoundPreview()};
+ sample.play().catch(()=>{if(effectPreview===sample){stopSoundPreview();$("#audioStatus").textContent="Tap Preview to hear the sound."}});
+}
+$("#soundEffect").onchange=previewSoundEffect;
+$("#replayEffect").onclick=previewSoundEffect;
+$("#addEffect").onclick=async()=>{
+ const effect=$("#soundEffect").value;
+ if(!effect||recording)return;
+ const file=selectedEffectFile||makeSoundEffect(effect);
  try{
-  await addAudio(new File([bytes],effect+".wav",{type:"audio/wav"}));$("#audioStatus").textContent="Sound effect added at the playhead.";
+  await addAudio(file);$("#audioStatus").textContent="Sound effect added at the playhead.";
  }catch(error){$("#audioStatus").textContent=error.message}
 };
 $("#audioMenu").onchange=e=>{audioIndex=+e.target.value;syncAudio()};
@@ -1695,14 +1795,14 @@ $("#audioRemove").onclick=()=>{
  const item=audioItems[audioIndex];if(!item||recording)return;
  item.preview.pause();audioItems.splice(audioIndex,1);audioIndex=Math.max(0,audioIndex-1);syncAudio();invalidate();
 };
-for(const [id,key] of [["audioAt","start"],["audioGain","gain"]]){
+for(const [id,key] of [["audioAt","start"],["audioGain","gain"],["audioFadeIn","fadeIn"],["audioFadeOut","fadeOut"]]){
  $("#"+id).onchange=e=>{
   const item=audioItems[audioIndex];if(!item||recording)return;
   const number=Number(e.target.value);
   if(!Number.isFinite(number)||number<0||(key==="start"&&number>=projectLength())){
    $("#audioStatus").textContent="Choose a start time inside the video.";syncAudio();return;
   }
-  item[key]=number;$("#audioStatus").textContent="";syncAudio();invalidate();
+  item[key]=key==="fadeIn"||key==="fadeOut"?Math.min(number,30):number;$("#audioStatus").textContent="";syncAudio();invalidate();
  };
 }
 $("#recordVoice").onclick=async()=>{
@@ -1731,11 +1831,19 @@ $("#recordVoice").onclick=async()=>{
   $("#audioStatus").textContent=error.message;
  }
 };
+function audioFades(item,duration){
+ const fadeIn=Math.min(duration,Math.max(0,item.fadeIn??0));
+ const fadeOut=Math.min(duration-fadeIn,Math.max(0,item.fadeOut??0));
+ return {fadeIn,fadeOut};
+}
 function syncAudioPreview(t){
  for(const item of audioItems){
   const media=item.preview,time=t-item.start;
   if(!playing||switching||time<0||time>=media.duration){if(!media.paused)media.pause();continue}
-  media.volume=item.gain/100;
+  const duration=Math.min(Number.isFinite(media.duration)?media.duration:Infinity,projectLength()-item.start);
+  const {fadeIn,fadeOut}=audioFades(item,duration);
+  const amount=Math.min(1,fadeIn?time/fadeIn:1,fadeOut?(duration-time)/fadeOut:1);
+  media.volume=item.gain/100*Math.max(0,amount);
   if(Number.isFinite(media.duration)&&Math.abs(media.currentTime-time)>.35)media.currentTime=time;
   if(media.paused&&!item.starting){item.starting=true;media.play().catch(()=>{}).finally(()=>{item.starting=false})}
  }
@@ -1973,12 +2081,15 @@ async function decodeBackup(file){
  const audio=validList(manifest.audio,"audio").map(item=>{
   const file=assetFor(item);
   return {file,name:file.name,kind:"audio",start:validNumber(item.start,0,Number.MAX_SAFE_INTEGER,"audio start"),
-   gain:validNumber(item.gain,0,100,"audio volume"),duration:item.duration==null?Infinity:validNumber(item.duration,0,Number.MAX_SAFE_INTEGER,"audio duration")};
+   gain:validNumber(item.gain,0,100,"audio volume"),
+   fadeIn:validNumber(item.fadeIn??0,0,30,"audio fade in"),fadeOut:validNumber(item.fadeOut??0,0,30,"audio fade out"),duration:item.duration==null?Infinity:validNumber(item.duration,0,Number.MAX_SAFE_INTEGER,"audio duration")};
  });
  const captions=validList(manifest.captions,"captions").map(item=>{
   const start=validNumber(item.start,0,Number.MAX_SAFE_INTEGER,"caption start");
   const end=validNumber(item.end,start,Number.MAX_SAFE_INTEGER,"caption end");
-  return {start,end,text:validString(item.text,150,"caption text"),style:Object.hasOwn(captionStyles,item.style)?item.style:"clean"};
+  return {start,end,text:validString(item.text,150,"caption text"),style:Object.hasOwn(captionStyles,item.style)?item.style:"clean",
+   font:Object.hasOwn(captionFonts,item.font)?item.font:"auto",size:validNumber(item.size??66,28,120,"caption size"),
+   motion:["none","fade","pop","slide"].includes(item.motion)?item.motion:"none",y:validNumber(item.y??57,16,73,"caption position")};
  });
  const fields={};
  for(const id of draftFields){
@@ -2116,9 +2227,17 @@ $("#make").onclick=async()=>{
   const audioStart=audio.currentTime;
   for(const {item,buffer} of mix){
    const source=audio.createBufferSource(),gain=audio.createGain();
-   source.buffer=buffer;gain.gain.value=item.gain/100;
+   source.buffer=buffer;
+   const length=Math.min(buffer.duration,PL.D-item.start);
+   const {fadeIn,fadeOut}=audioFades(item,length),start=audioStart+item.start,volume=item.gain/100;
+   gain.gain.setValueAtTime(fadeIn?0:volume,start);
+   if(fadeIn)gain.gain.linearRampToValueAtTime(volume,start+fadeIn);
+   if(fadeOut){
+    gain.gain.setValueAtTime(volume,start+length-fadeOut);
+    gain.gain.linearRampToValueAtTime(0,start+length);
+   }
    source.connect(gain).connect(destination);audioSources.push(source);
-   source.start(audioStart+item.start,0,Math.min(buffer.duration,PL.D-item.start));
+   source.start(start,0,length);
   }
   timer=setTimeout(()=>abort.abort("timeout"),(PL.D+25)*1000);
   exportMessage.textContent="Exporting. Keep this tab visible until the video is ready.";
@@ -2209,21 +2328,23 @@ function renderPromptPicker(){
  $("#queuePrompt").disabled=!promptChoice.value||selectedPrompts.has(chosen);
  $("#runPrompts").disabled=!selectedPrompts.size;
  $("#runPrompts").textContent="Run selected"+(selectedPrompts.size?" ("+selectedPrompts.size+")":"");
- $("#promptBatchTitle").textContent="Choose multiple prompts"+(selectedPrompts.size?" ("+selectedPrompts.size+" selected)":"");
  $("#clearPrompts").disabled=!selectedPrompts.size;
 }
 function buildPromptPicker(){
  const list=$("#promptSelections");
  list.replaceChildren(...promptEntries.flatMap((entry,index)=>{
-  if(promptSource.value&&entry.source!==promptSource.value)return [];
+  const term=$("#promptSearch").value.trim().toLowerCase();
+  if((promptSource.value&&entry.source!==promptSource.value)||(term&&!entry.title.toLowerCase().includes(term)))return [];
   const label=document.createElement("label"),box=document.createElement("input");
   label.className="chk";box.type="checkbox";box.dataset.promptIndex=index;
   box.onchange=()=>setPromptSelected(index,box.checked);
   label.append(box,document.createTextNode(entry.title+" · "+promptMode(index)));
   return [label];
  }));
+ if(!list.children.length){const empty=document.createElement("p");empty.textContent="No prompts match this search.";list.append(empty)}
  renderPromptPicker();
 }
+$("#promptSearch").oninput=buildPromptPicker;
 function usableHooks(context){
  const item=context.product||"this product";
  const audience=context.buyer,problem=context.problem;
@@ -2415,6 +2536,7 @@ let currentWorkflow="recipeStep",lastWorkflow="recipeStep";
 function showWorkflow(id,{scroll=true,focus=false}={}){
  const panel=workflowPanels.find(item=>item.id===id);
  if(!panel)return;
+ if(id!=="studio"){releaseScrub();stopSoundPreview()}
  if(id!=="studio")closePhoneTool();
  currentWorkflow=id;
  if(workflowTabs.some(tab=>tab.getAttribute("aria-controls")===id))lastWorkflow=id;
@@ -2507,6 +2629,64 @@ function syncPhonePlayhead(time,duration){
  line.hidden=!duration;
  if(duration)line.style.left="calc(var(--phone-track-label) * "+(1-percent)+" + "+(percent*100)+"% - "+(percent*2)+"px)";
 }
+const scrubVideo=document.createElement("video");
+scrubVideo.preload="auto";scrubVideo.muted=true;scrubVideo.playsInline=true;
+let scrubState=null,scrubTimer,scrubPointer=false;
+function scrubInput(value){
+ if(recording||!clips.length)return;
+ if(!scrubState){stopPreview();scrubState={time:value,clip:null,photo:null}}
+ scrubState.time=value;
+ clearTimeout(scrubTimer);if(!scrubPointer)scrubTimer=setTimeout(finishScrub,140);
+}
+function finishScrub(){
+ clearTimeout(scrubTimer);
+ if(!scrubState)return;
+ const time=scrubState.time;
+ scrubState=null;goTo(time);
+}
+function drawScrub(context,state){
+ const target=clipAtTime(state.time);
+ if(!target)return;
+ const {clip,offset}=target;
+ if(clip!==state.clip){
+  state.clip=clip;state.photo=null;state.lastFrame=null;
+  if(clip.kind==="image"){
+   loadPhoto(clip.url).then(photo=>{if(scrubState===state&&state.clip===clip)state.photo=photo}).catch(()=>{});
+  }else if(scrubVideo.getAttribute("src")!==clip.url){
+   scrubVideo.src=clip.url;
+  }
+ }
+ if(clip.kind==="image"){
+  if(state.photo)render(context,state.time,state.photo,true,clip);
+  return;
+ }
+ if(scrubVideo.seeking||scrubVideo.readyState<1)return;
+ const wanted=Math.max(clip.start,Math.min(Math.max(clip.start,clip.end-.001),clip.start+(state.time-offset)*clip.speed));
+ if(scrubVideo.readyState>=2&&state.lastFrame!==scrubVideo.currentTime){
+  state.lastFrame=scrubVideo.currentTime;
+  const shown=offset+(scrubVideo.currentTime-clip.start)/clip.speed;
+  if(shown>=offset-.05&&shown<=offset+clipLength(clip)+.05)render(context,shown,scrubVideo,true,clip);
+ }
+ if(Math.abs(wanted-scrubVideo.currentTime)>.018)scrubVideo.currentTime=wanted;
+}
+const mediaPicker=$("#vf"),uploadNotice=$("#uploadNotice");
+let uploadFocus=null;
+function notifyUploaded(count){
+ uploadFocus=document.activeElement;
+ (quickDialog.open?quickDialog:document.body).append(uploadNotice);
+ $("#uploadNoticeDetail").textContent=count+" file"+(count===1?"":"s")+" added";
+ uploadNotice.hidden=false;uploadNotice.focus({preventScroll:true});
+}
+function dismissUpload(){
+ if(uploadNotice.hidden)return;
+ uploadNotice.hidden=true;document.body.append(uploadNotice);
+ if(uploadFocus instanceof HTMLElement&&uploadFocus.getClientRects().length)uploadFocus.focus({preventScroll:true});
+}
+$("#chooseMedia").onclick=()=>mediaPicker.click();
+$("#chooseQuickMedia").onclick=()=>$("#quickVideo").click();
+uploadNotice.onclick=dismissUpload;
+uploadNotice.onkeydown=e=>{e.preventDefault();e.stopPropagation();dismissUpload()};
+
 showWorkflow("recipeStep",{scroll:false});syncPhoneMode();syncPhoneBrand();
 const ideas=$("#clipIdeas"),ideaList=$("#ideaList"),ideaFill=$("#ideaFill");
 let clipAnalysis=null,analysisTicket=0,ideaFields={};
