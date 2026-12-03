@@ -30,7 +30,7 @@ button:disabled{background:#ccc;color:#777;cursor:not-allowed}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .chips span{font-weight:700;align-self:center;width:78px}
 .chips button{background:var(--c2);color:var(--t2);padding:8px 12px;font-weight:600;font-size:14px;border-radius:20px}
-.f.off{opacity:.35}.f.off::after{content:"Not used in this recipe";font-size:13px}
+.f[hidden],#recipeWords[hidden],#hooks[hidden],#ideaFilename[hidden]{display:none!important}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .tall{aspect-ratio:9/16;max-height:62vh;background:#111;border-radius:14px;margin:10px auto;display:block;max-width:100%}
 video.tall{width:auto}
@@ -192,6 +192,23 @@ button.alt[hidden]{display:none}
  .mobile-inspector:not([data-phone-settings]) .mode-control{display:none}
 }
 
+#deleteDock{position:fixed;left:0;right:0;bottom:0;z-index:100;padding:13px max(14px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));min-height:95px;display:grid;align-content:center;justify-items:center;gap:8px;background:#5b1430;color:white;border-top:2px dashed #ffc2d3;text-align:center;box-shadow:0 -7px 30px #0006;pointer-events:none}
+#deleteDock[hidden]{display:none}
+#deleteDock.is-over{background:#8f1642;border-top-style:solid}
+#deleteDock button{pointer-events:auto;min-height:44px}
+#deleteDock button[hidden]{display:none}
+#deleteConfirm{background:#fff;color:#651333}
+#deleteCancel{background:#3e1124;color:#fff}
+#clipTrack button,.timed-track button{touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#ideaFacts{width:100%;resize:vertical;padding:8px;border-radius:8px;font:inherit}
+#ideaList:empty{display:none}
+@media(max-width:680px){
+ .mobile-header button{padding-inline:7px}
+ .mobile-header .mobile-brand img{width:25px;height:25px}
+ .mobile-header strong{font-size:13px}
+ #phoneIdeas{font-size:12px}
+ #projectSetup #ideaFacts{font-size:16px}
+}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <div class="view-control"><label for="theme">View</label>
@@ -201,6 +218,7 @@ button.alt[hidden]{display:none}
 <div class="mobile-header">
  <div class="mobile-brand"><img id="phoneLogo" alt="" hidden><strong id="phoneBrand">Kartopia PH</strong></div>
  <button type="button" id="phoneProject" aria-expanded="false" aria-controls="projectSetup">Project</button>
+ <button type="button" id="phonePrompts">Prompts</button>
  <button type="button" id="phoneExport" class="alt">Export</button>
 </div>
 <div id="projectSetup">
@@ -244,8 +262,15 @@ button.alt[hidden]{display:none}
 <section id="clipImport"><h2><b>2</b>Add product clips</h2>
 <input type="file" id="vf" accept="video/*" multiple><div id="vmsg"></div>
 <video id="pre" hidden playsinline></video></section>
+<section id="clipIdeas"><h2>Video suggestions</h2>
+<p id="ideaStatus" role="status">Add a clip to get framing and editing suggestions.</p>
+<label for="ideaProduct">Product name for suggestions</label><input id="ideaProduct" type="text" maxlength="40" placeholder="e.g. Under-sink organizer">
+<div class="project-bar"><button type="button" id="ideaFilename" hidden></button></div>
+<label for="ideaFacts">Verified details, one per line</label><textarea id="ideaFacts" rows="3" placeholder="For Before / After, enter the before and after details first. For Unboxing, list what is in the box."></textarea>
+<ul id="ideaList"></ul><button type="button" id="ideaFill" disabled>Fill empty recipe fields</button>
+</section>
 
-<section><h2><b>3</b>Fill in my words</h2>
+<section id="recipeWords"><h2><b>3</b>Fill in my words</h2>
 <div class="f" data-u="pf,ba,r3,un,pp"><label>Hook (first 3 seconds)</label><input type="text" id="hook" maxlength="60" placeholder="Type your own or tap one below"></div>
 <div id="hooks"></div>
 <div class="f" data-u="pf,un"><label>Product name</label><input type="text" id="pname" maxlength="40"></div>
@@ -267,10 +292,11 @@ button.alt[hidden]{display:none}
  <button type="button" id="phoneRedo" aria-label="Redo scene edit" disabled>↷</button>
  <button type="button" id="phoneGuides" aria-label="Toggle safe-area guides" aria-pressed="false">⌗</button>
  <button type="button" id="phoneSettings" aria-label="Open editor settings">⚙</button>
+ <button type="button" id="phoneIdeas">Ideas</button>
 </div>
 <div class="preview-frame"><canvas id="pc" width="1080" height="1920"></canvas>
 <button type="button" id="phoneAddClip" class="mobile-only">＋ Add clips</button></div>
-<button type="button" id="deleteHighlight" disabled>Delete highlight · or drag here</button>
+<button type="button" id="deleteHighlight" disabled>Delete highlight</button>
 <div class="playback row">
  <button id="backFrame" type="button" aria-label="Back one frame at 30 fps">⏮</button>
  <button id="play" type="button" aria-label="Play preview">▶</button>
@@ -379,6 +405,10 @@ button.alt[hidden]{display:none}
 <video id="out" class="tall" controls playsinline style="display:none"></video>
 <p><a id="dl" style="display:none"><button class="alt" type="button">⬇ Download my video</button></a></p></section>
 </main>
+<div id="deleteDock" hidden aria-label="Delete drop zone">
+ <strong id="deleteHint" role="status"></strong>
+ <div><button type="button" id="deleteConfirm" hidden>Delete</button> <button type="button" id="deleteCancel" hidden>Cancel</button></div>
+</div>
 <video id="pv" playsinline style="display:none"></video>
 
 <script>
@@ -625,12 +655,17 @@ function syncClips(){
   const button=document.createElement("button");
   button.type="button";button.textContent=(index+1)+". "+item.name+" · "+clipLength(item).toFixed(1)+"s";
   button.style.flexGrow=clipLength(item);button.setAttribute("aria-pressed",String(index===clipIndex));
-  button.onclick=()=>selectClip(index);track.append(button);
+  button.onclick=()=>selectClip(index);
+  bindTrackDelete(button,"clip",()=>{
+   const current=clips.indexOf(item);if(current<0)return;
+   clipIndex=current;$("#clipRemove").click();
+  });
+  track.append(button);
  });
 }
 function selectClip(index){
  if(recording||!clips[index])return;
- clipIndex=index;stopPreview();goTo(clipOffset(clips[index]));syncClips();
+ clipIndex=index;stopPreview();goTo(clipOffset(clips[index]));syncClips();suggestForClip(clips[index]);
 }
 function changedClips(time){
  stopPreview();refresh();syncClips();syncCaptions();syncAudio();
@@ -651,7 +686,7 @@ $("#vf").onchange=async e=>{
   }
   if(clips.length>first){
    if(phoneLayout.matches)showPhoneSetup(false);
-   clipIndex=first;$("#pre").src=clips[first].url;changedClips();
+   clipIndex=first;$("#pre").src=clips[first].url;changedClips();suggestForClip(clips[first]);
   }
   $("#vmsg").textContent=errors.join(" ")||"Clips are ready. Select a clip to trim or adjust it.";
  }finally{e.target.disabled=recording}
@@ -734,7 +769,12 @@ function refresh(reset){
  if(reset!==false)$("#ok").checked=false;
  WD=words();PL=plan();
  document.querySelectorAll(".rec").forEach(b=>b.classList.toggle("on",b.dataset.k==recipe));
- document.querySelectorAll(".f").forEach(f=>f.classList.toggle("off",!f.dataset.u.split(",").includes(recipe)));
+ document.querySelectorAll(".f").forEach(field=>{
+  field.hidden=!field.dataset.u.split(",").includes(recipe);
+  for(const input of field.querySelectorAll("input"))input.disabled=field.hidden||recording;
+ });
+ $("#recipeWords").hidden=recipe==="free";$("#hooks").hidden=recipe==="free";
+ updateIdeas();
  const tl=$("#tl");tl.innerHTML="";
  if(PL.segs){
   PL.segs.forEach(seg=>{
@@ -758,7 +798,7 @@ function gate(){const m=missing(),why=[];
  if(!$("#ok").checked)why.push("preview approval");
  $("#make").disabled=!!why.length||recording;
  const g=$("#gate");g.style.display=why.length?"block":"none";g.textContent="Still needed: "+why.join(", ")+".";}
-document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
+document.addEventListener("input",e=>{if(!e.target.closest("#brand,#studio,#promptLibrary,#clipIdeas")&&e.target.id!="vf"&&e.target.id!="ok")refresh()});
 $("#ok").onchange=()=>gate();
 $("#tl").onclick=e=>{const r=$("#tl").getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*projectLength())};
 $("#play").onclick=()=>{
@@ -850,7 +890,7 @@ function render(c,t,v,preview=false,clip=sourceClip){
  const text=edit.text;
  c.translate((text.x-50)*10.8,(text.y-50)*19.2);
  c.translate(CX,860);c.scale(text.size/100,text.size/100);c.translate(-CX,-860);
- DR[seg.t]?.(c,at,WD);
+ if(!edit.textHidden)DR[seg.t]?.(c,at,WD);
  c.restore();
  drawDecorations(c,edit,seg===highlighted);
  }
@@ -1040,54 +1080,109 @@ $("#resetScene").onclick=()=>{
  if(!selected()||recording)return;
  checkpoint();delete edits[activeScene];refresh();
 };
-let drag;
+const deleteDock=$("#deleteDock"),deleteHint=$("#deleteHint"),deleteConfirm=$("#deleteConfirm"),deleteCancel=$("#deleteCancel");
+let deleteAction;
+const overlayNames={text:"scene text",emoji:"emoji",highlight:"highlight"};
+function closeDeleteDock(){
+ deleteAction=null;deleteDock.hidden=true;deleteDock.classList.remove("is-over");
+ deleteConfirm.hidden=deleteCancel.hidden=true;
+}
+function armDeleteDock(name){
+ closeDeleteDock();
+ deleteDock.hidden=false;deleteHint.textContent="Drag down here to delete "+name;
+}
 function overTrash(event){
- const bounds=highlightTrash.getBoundingClientRect();
- return event.clientX>=bounds.left&&event.clientX<=bounds.right&&
+ const bounds=deleteDock.getBoundingClientRect();
+ return !deleteDock.hidden&&event.clientX>=bounds.left&&event.clientX<=bounds.right&&
   event.clientY>=bounds.top&&event.clientY<=bounds.bottom;
 }
-function clearDrag(){
- drag=null;
- highlightTrash.classList.remove("drop-ready","drop-hover");
- highlightTrash.textContent="Delete highlight · or drag here";
+function offerDelete(name,action){
+ deleteAction=action;deleteDock.hidden=false;deleteDock.classList.remove("is-over");
+ deleteHint.textContent="Delete "+name+"?";
+ deleteConfirm.textContent="Delete "+name;
+ deleteConfirm.hidden=deleteCancel.hidden=false;
+}
+deleteCancel.onclick=closeDeleteDock;
+deleteConfirm.onclick=()=>{
+ const action=deleteAction;closeDeleteDock();if(!recording)action?.();
+};
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&!deleteDock.hidden)closeDeleteDock();
+});
+function bindTrackDelete(button,name,remove){
+ let tracked=null,suppressClick=false;
+ button.addEventListener("pointerdown",e=>{
+  if(recording||!e.isPrimary||e.button!==0)return;
+  tracked={id:e.pointerId,y:e.clientY,started:false};suppressClick=false;
+  button.setPointerCapture(e.pointerId);
+ });
+ button.addEventListener("pointermove",e=>{
+  if(!tracked||tracked.id!==e.pointerId)return;
+  if(!tracked.started&&e.clientY-tracked.y<9)return;
+  if(!tracked.started){tracked.started=true;armDeleteDock(name)}
+  deleteDock.classList.toggle("is-over",overTrash(e));
+ });
+ button.addEventListener("pointerup",e=>{
+  if(!tracked||tracked.id!==e.pointerId)return;
+  suppressClick=tracked.started;
+  if(suppressClick&&overTrash(e))offerDelete(name,remove);
+  else if(suppressClick)closeDeleteDock();
+  tracked=null;
+ });
+ for(const event of ["pointercancel","lostpointercapture"]){
+  button.addEventListener(event,()=>{
+   if(tracked?.started)closeDeleteDock();
+   tracked=null;
+  });
+ }
+ button.addEventListener("click",e=>{
+  if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation()}
+ },true);
+}
+let drag;
+function restoreDrag(){
+ if(!drag?.started)return;
+ if(drag.before)edits[drag.seg.key]=drag.before;
+ else delete edits[drag.seg.key];
+ syncPosition();
+}
+function deleteSceneOverlay(seg,target){
+ if(!PL.segs?.some(scene=>scene.key===seg.key))return;
+ checkpoint();
+ const edit=editFor(seg);
+ if(target==="text")edit.textHidden=true;
+ if(target==="emoji")edit.symbol="";
+ if(target==="highlight")edit.shape="";
+ edits[seg.key]=edit;
+ refresh();
 }
 const preview=$("#pc");
 preview.onpointerdown=e=>{
  if(recording||!PL.segs||!e.isPrimary||e.button!==0)return;
- const scenes=scenesAt(projectTime()),highlighted=highlightScene(scenes);
- const rect=preview.getBoundingClientRect();
- let target=$("#target").value;
- if(highlighted){
-  const shape=editFor(highlighted).highlight;
-  const x=(e.clientX-rect.left)*1080/rect.width-shape.x*10.8;
-  const y=(e.clientY-rect.top)*1920/rect.height-shape.y*19.2;
-  if(Math.hypot(x,y)<=175*shape.size/100)target="highlight";
- }
- const seg=target==="highlight"?highlighted:scenes.at(-1);
+ const scenes=scenesAt(projectTime()),highlighted=highlightScene(scenes),rect=preview.getBoundingClientRect();
+ const x=(e.clientX-rect.left)*1080/rect.width,y=(e.clientY-rect.top)*1920/rect.height;
+ const includes=(point,radius)=>Math.hypot(x-point.x*10.8,y-point.y*19.2)<=radius*point.size/100;
+ let target=$("#target").value,seg=scenes.at(-1);
+ const emojiScene=scenes.findLast(item=>{const edit=editFor(item);return edit.symbol&&includes(edit.emoji,105)});
+ if(highlighted&&includes(editFor(highlighted).highlight,175)){seg=highlighted;target="highlight"}
+ else if(emojiScene){seg=emojiScene;target="emoji"}
+ else if(target==="highlight"){seg=highlighted}
  if(!seg)return;
  const edit=editFor(seg);
- if(target==="emoji"&&!edit.symbol)return;
- stopPreview();activeScene=seg.key;$("#target").value=target;syncEditor();
- const {x,y}=edit[target];
- drag={id:e.pointerId,seg,target,x,y,left:e.clientX,top:e.clientY,started:false};
+ if((target==="emoji"&&!edit.symbol)||(target==="text"&&(edit.textHidden||!DR[seg.t])))return;
+ stopPreview();closeDeleteDock();activeScene=seg.key;$("#target").value=target;syncEditor();
+ drag={id:e.pointerId,seg,target,x:edit[target].x,y:edit[target].y,left:e.clientX,top:e.clientY,started:false,before:edits[seg.key]?copy(edits[seg.key]):null};
  preview.setPointerCapture(e.pointerId);
 };
 preview.onpointermove=e=>{
  if(!drag||drag.id!==e.pointerId||recording)return;
  const dx=e.clientX-drag.left,dy=e.clientY-drag.top;
  if(!drag.started){
-  if(Math.hypot(dx,dy)<3)return;
-  checkpoint();drag.started=true;
-  if(drag.target==="highlight"){
-   highlightTrash.classList.add("drop-ready");
-   highlightTrash.textContent="Drop here to delete highlight";
-  }
+  if(Math.hypot(dx,dy)<5)return;
+  drag.started=true;armDeleteDock(overlayNames[drag.target]);
  }
- if(drag.target==="highlight"){
-  const hovering=overTrash(e);
-  highlightTrash.classList.toggle("drop-hover",hovering);
-  if(hovering)return;
- }
+ const hovering=overTrash(e);deleteDock.classList.toggle("is-over",hovering);
+ if(hovering)return;
  const edit=editFor(drag.seg);
  edit[drag.target].x=cl(drag.x/100+dx/preview.clientWidth)*100;
  edit[drag.target].y=cl(drag.y/100+dy/preview.clientHeight)*100;
@@ -1095,12 +1190,22 @@ preview.onpointermove=e=>{
 };
 preview.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return;
- if(drag.started&&drag.target==="highlight"&&overTrash(e)){
-  removeHighlight(drag.seg);
+ if(drag.started){
+  const {seg,target}=drag,changed=edits[seg.key],dropping=overTrash(e);
+  restoreDrag();
+  if(dropping)offerDelete(overlayNames[target],()=>deleteSceneOverlay(seg,target));
+  else{
+   closeDeleteDock();
+   if(changed){checkpoint();edits[seg.key]=changed;syncPosition()}
+  }
  }
- clearDrag();
+ drag=null;
 };
-preview.onpointercancel=preview.onlostpointercapture=clearDrag;
+preview.onpointercancel=preview.onlostpointercapture=()=>{
+ if(!drag)return;
+ restoreDrag();drag=null;closeDeleteDock();
+};
+
 function drawDecorations(c,edit,showHighlight=true){
  if(showHighlight&&edit.shape){
   const p=edit.highlight;
@@ -1141,6 +1246,15 @@ function drawTimedTrack(id,items,select){
   button.style.width=(end-item.start)/duration*100+"%";
   button.style.top=index*30+"px";
   button.onclick=()=>{if(!recording)select(index)};
+  if(id==="captionTrack")bindTrackDelete(button,"caption",()=>{
+   const found=captions.indexOf(item);if(found<0)return;
+   captionIndex=found;$("#captionRemove").click();
+  });
+  if(id==="audioTrack"&&item.preview)bindTrackDelete(button,"audio layer",()=>{
+   const found=audioItems.indexOf(item);if(found<0)return;
+   audioIndex=found;$("#audioRemove").click();
+  });
+  if(id==="emojiTrack"&&item.scene)bindTrackDelete(button,"emoji",()=>deleteSceneOverlay(item.scene,"emoji"));
   track.append(button);
  });
  track.style.height=Math.max(30,items.length*30)+"px";
@@ -1503,6 +1617,7 @@ $("#copyPrompt").onclick=async()=>{
 $("#usePromptLine").onclick=()=>{
  const entry=promptEntries[Number(promptChoice.value)],line=$("#promptLine").value;
  const field=$(entry.kind==="hookBank"?"#hook":"#cta");
+ if(field.closest(".f").hidden){promptStatus.textContent="Choose a recipe with this field first. You can still copy the line.";return}
  if(!line)return;
  if(line.length>field.maxLength){
   promptStatus.textContent="Shorten this line to "+field.maxLength+" characters, then apply it again.";return;
@@ -1570,6 +1685,15 @@ function syncPhoneMode(){
 phoneLayout.addEventListener("change",()=>{syncPhoneMode();syncAudio()});
 $("#phoneProject").onclick=()=>showPhoneSetup(!document.body.classList.contains("show-project"));
 $("#phoneBackSetup").onclick=()=>showPhoneSetup(false);
+$("#phonePrompts").onclick=()=>{
+ showPhoneSetup(true);
+ $("#promptLibrary details").open=true;
+ $("#promptLibrary").scrollIntoView({block:"start"});
+};
+$("#phoneIdeas").onclick=()=>{
+ showPhoneSetup(true);
+ $("#clipIdeas").scrollIntoView({block:"start"});
+};
 $("#phoneAddClip").onclick=()=>{
  showPhoneSetup(true);
  $("#clipImport").scrollIntoView({block:"start"});
@@ -1625,6 +1749,96 @@ function syncPhonePlayhead(time,duration){
  if(duration)line.style.left="calc(var(--phone-track-label) * "+(1-percent)+" + "+(percent*100)+"% - "+(percent*2)+"px)";
 }
 syncPhoneMode();syncPhoneBrand();syncPhoneTheme();
+const ideas=$("#clipIdeas"),ideaList=$("#ideaList"),ideaFill=$("#ideaFill");
+let clipAnalysis=null,analysisTicket=0,ideaFields={};
+function filenameProduct(name){
+ const stem=name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").replace(/\b(?:clip|video|demo|review|final|export|edit|take|draft|v\d+)\b/gi," ").replace(/\s+/g," ").trim();
+ return stem.length>=4&&stem.length<=40&&/[a-z].*[a-z]/i.test(stem)&&!/[0-9]{4}/.test(stem)&&!/^(?:img|mov|dsc|pxl|mvi|sora)\b/i.test(stem)?stem:"";
+}
+function visibleField(id){
+ const input=$("#"+id);
+ return input&&input.closest(".f")&&!input.closest(".f").hidden;
+}
+function updateIdeas(){
+ const product=$("#ideaProduct").value.trim()||val("pname");
+ const facts=$("#ideaFacts").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+ const advice=[];
+ if(clipAnalysis){
+  const {width,height,duration,dark,changes}=clipAnalysis;
+  const orientation=height>width?"Portrait":height<width?"Landscape":"Square";
+  advice.push(orientation+" clip · "+timeText(duration)+" long.");
+  if(orientation==="Landscape")advice.push("Check the vertical crop. Adjust Crop X in Effects to keep the product in frame.");
+  if(dark)advice.push("The sampled frames look dark. Preview a small brightness increase in Effects.");
+  if(changes)advice.push("The picture changes around "+changes.map(timeText).join(", ")+". Review those points for a split or a text change.");
+  if(duration<6)advice.push("This clip is short. Try one concise hook and a call to action, or add another clip for a longer recipe.");
+ }
+ const hooks={
+  pf:product?"One problem "+product+" might solve":"Could this solve your problem?",
+  ba:product?"Before and after using "+product:"Watch the before and after",
+  r3:product?"3 things to check about "+product:"3 things to check before buying",
+  un:product?"What's inside the "+product+" box?":"Let's see what's in the box",
+  pp:product?"Is "+product+" worth a closer look?":"Check the listing before you buy"
+ };
+ const fields={pname:product,hook:hooks[recipe],cta:"Check the product page"};
+ const items=recipe==="un"?["b0","b1","b2"]:recipe==="ba"?["bef","aft","r0","r1","r2"]:["r0","r1","r2"];
+ items.forEach((field,index)=>{if(facts[index])fields[field]=facts[index]});
+ ideaFields=Object.fromEntries(Object.entries(fields).filter(([id,value])=>visibleField(id)&&value&&!val(id)&&value.length<=$("#"+id).maxLength));
+ if(Object.keys(ideaFields).length){
+  advice.push("Ready to fill: "+Object.keys(ideaFields).map(id=>({pname:"product name",hook:"hook",cta:"call to action",bef:"before",aft:"after",r0:"reason 1",r1:"reason 2",r2:"reason 3",b0:"box item 1",b1:"box item 2",b2:"box item 3"})[id]).join(", ")+".");
+ }else if(recipe==="free")advice.push("Free edit has no recipe fields. Choose a recipe for hook and caption ideas.");
+ if(ideaFields.hook)advice.push("Suggested hook: "+ideaFields.hook);
+ ideaList.replaceChildren(...advice.map(message=>{const li=document.createElement("li");li.textContent=message;return li}));
+ ideaFill.disabled=!Object.keys(ideaFields).length;
+}
+async function suggestForClip(clip){
+ const version=++analysisTicket,videoSample=document.createElement("video");
+ videoSample.muted=true;videoSample.playsInline=true;
+ clipAnalysis=null;
+ const candidate=filenameProduct(clip.name);
+ $("#ideaFilename").textContent=candidate?"Use filename idea: "+candidate:"";
+ $("#ideaFilename").hidden=!candidate;
+ $("#ideaFilename").onclick=()=>{
+  $("#ideaProduct").value=candidate;updateIdeas();
+ };
+ $("#ideaStatus").textContent="Checking the video for framing, brightness, and picture changes…";
+ updateIdeas();
+ try{
+  await loadAt(videoSample,clip,clip.start);
+  const canvas=document.createElement("canvas");canvas.width=16;canvas.height=16;
+  const context=canvas.getContext("2d",{willReadFrequently:true});
+  const frames=[],count=5;
+  for(let i=0;i<count;i++){
+   if(version!==analysisTicket)return;
+   const time=clip.start+(clip.end-clip.start)*(i+.5)/count;
+   await loadAt(videoSample,clip,time);
+   context.drawImage(videoSample,0,0,16,16);
+   const rgba=context.getImageData(0,0,16,16).data;
+   const light=Array.from({length:256},(_,pixel)=>.2126*rgba[pixel*4]+.7152*rgba[pixel*4+1]+.0722*rgba[pixel*4+2]);
+   frames.push({time:time-clip.start,light,mean:light.reduce((sum,value)=>sum+value,0)/256});
+  }
+  if(version!==analysisTicket)return;
+  const changes=[];
+  for(let i=1;i<frames.length;i++){
+   const previous=frames[i-1],current=frames[i];
+   const delta=current.light.reduce((sum,value,index)=>sum+Math.abs(value-previous.light[index]),0)/256;
+   if(delta>=56)changes.push((previous.time+current.time)/2);
+  }
+  clipAnalysis={width:videoSample.videoWidth,height:videoSample.videoHeight,duration:clip.end-clip.start,dark:frames.filter(frame=>frame.mean<55).length>=3,changes};
+  $("#ideaStatus").textContent="Clip suggestions ready. Add the product name or verified details for more specific copy.";
+  updateIdeas();
+ }catch{
+  if(version===analysisTicket)$("#ideaStatus").textContent="Could not read sample frames. You can still get copy suggestions from your product details.";
+ }finally{videoSample.removeAttribute("src");videoSample.load()}
+}
+$("#ideaProduct").oninput=$("#ideaFacts").oninput=updateIdeas;
+ideaFill.onclick=()=>{
+ updateIdeas();
+ for(const [id,value] of Object.entries(ideaFields))$("#"+id).value=value;
+ refresh();
+ $("#ideaStatus").textContent="Suggestions added to empty recipe fields. Review them before exporting.";
+};
+
+
 
 refresh(false);syncClips();syncAudio();syncCaptions();requestAnimationFrame(previewFrame);
 </script></body></html>
