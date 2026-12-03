@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="night"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-YAHVHtjAYIJD48k7nEz/NZQon1vCm8Ltc11zvav1J04='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WvlFAtRXqho+KCkSPek2gGN4ZgPPfLl9pHpq/zl8AY4=' 'sha256-0appmAfb7P/n4j5BziZbHCsj2KywvrgpXRMjkX6U8pU='; style-src 'unsafe-inline'; img-src data: blob: 'self'; media-src blob: 'self'; connect-src blob: 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kartopia PH Video Studio v4 Beta</title>
@@ -306,6 +306,12 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 #cropCanvas{display:block;width:auto;height:auto;max-width:100%;max-height:min(240px,30dvh);margin:0 auto;touch-action:none;border-radius:4px}
 #cropStatus{font-size:13px}
 #storeSeo p{font-size:13px}
+ .crop-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start;text-align:center}
+ .crop-views p{font-size:12px;margin:0 0 4px}
+ #cropMonitor{display:block;width:auto;height:auto;max-width:100%;max-height:min(220px,27dvh);margin:auto;border-radius:4px;background:#111}
+ #cropCanvas{max-height:min(220px,27dvh)}
+ .desktop-history{margin-bottom:8px}
+ @media(max-width:680px){.desktop-history{display:none}}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <button type="button" class="theme-icon" data-theme-toggle aria-label="Change color theme"></button>
@@ -433,8 +439,9 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 
 <section id="studio" data-workflow-panel role="tabpanel" aria-labelledby="workflowEdit" tabindex="-1" hidden><h2><b>3</b>Edit and approve</h2>
 <div class="editor"><div class="preview-column">
+<div class="desktop-history row"><button type="button" id="desktopUndo" disabled>Undo</button><button type="button" id="desktopRedo" disabled>Redo</button></div>
 <div class="phone-preview-actions" aria-label="Preview tools">
- <button type="button" id="phoneUndo" aria-label="Undo scene edit" disabled>↶</button>
+ <button type="button" id="phoneUndo" aria-label="Undo timeline edit" disabled>↶</button>
  <button type="button" id="phoneIdeas">Ideas</button>
  <button type="button" data-open-quick>Quick Edit</button>
 </div>
@@ -477,7 +484,9 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <div class="project-bar"><button type="button" id="clipCrop" aria-controls="cropEditor" aria-expanded="false">Crop</button>
 <button type="button" id="clipMute" aria-pressed="false">Mute this clip</button></div>
 <div id="cropEditor" hidden><p id="cropStatus" role="status"></p>
-<canvas id="cropCanvas" width="160" height="90" aria-label="Crop rectangle editor"></canvas>
+<div class="crop-views"><div><p>Crop box</p><canvas id="cropCanvas" width="160" height="90" aria-label="Crop rectangle editor"></canvas></div>
+<div><p>Video preview</p><canvas id="cropMonitor" width="144" height="256" aria-label="Live crop preview"></canvas></div></div>
+<label class="chk"><input type="checkbox" id="cropLock">Lock crop to 9:16</label>
 <div class="project-bar"><button type="button" id="cropReset">Reset crop</button><button type="button" id="cropDone">Done</button></div>
 </div>
 </div>
@@ -549,7 +558,8 @@ body>header .theme-icon{position:absolute;right:16px;top:12px}
 <label>Optional keyword<input id="hashtagTopic" type="text" maxlength="55" placeholder="e.g. small kitchen storage"></label>
 </div>
 <label for="hashtagOutput">Five hashtags for your post</label><textarea id="hashtagOutput" rows="2" readonly></textarea>
-<div class="project-bar"><button type="button" id="hashtagCopy" disabled>Copy five hashtags</button></div>
+<div class="project-bar"><button type="button" id="copyPost" class="alt" disabled>Copy post</button><button type="button" id="hashtagCopy" disabled>Copy five hashtags</button></div>
+<details><summary>Preview post text</summary><textarea id="postOutput" rows="5" readonly aria-label="Post ready to copy"></textarea></details>
 <p id="hashtagStatus" role="status"></p>
 <div id="storeSeo" hidden><label for="storeKeywords">Product listing search phrases</label><textarea id="storeKeywords" rows="2" readonly></textarea>
 <p>Use these phrases naturally in an accurate product title or description. Use the hashtags in social captions that link to the listing.</p>
@@ -908,7 +918,7 @@ function syncClips(){
    while(to+1<centers.length&&destination>=centers[to+1])to++;
    while(to>0&&destination<=centers[to-1])to--;
    if(to===from)return;
-   clips.splice(from,1);clips.splice(to,0,item);clipIndex=to;changedClips();
+   checkpoint();clips.splice(from,1);clips.splice(to,0,item);clipIndex=to;changedClips();
   });
   track.append(button);
  });
@@ -930,6 +940,7 @@ async function importClips(e){
   for(const file of files){
    try{
     const asset=await readVisual(file);
+    if(clips.length===first)checkpoint();
     clips.push({...asset,start:0,end:asset.duration,speed:1,zoom:100,x:50,y:50,look:"none",rotation:0,fade:"cut",gain:100,brightness:100,contrast:100,saturation:100,flip:0});
    }catch(error){errors.push(file.name+" · "+error.message+(isPhoto(file)?"":" Try an H.264 MP4 if the original format is unsupported."))}
   }
@@ -953,7 +964,9 @@ for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"sp
    $("#vmsg").textContent="Choose a valid range. The end must be after the start.";syncClips();return;
   }
   const offset=clipOffset(clip),source=sourceClip===clip&&!switching?(clip.kind==="image"?clip.start+(projectTime()-offset)*clip.speed:video.currentTime):clip.start;
-  clip[key]=key==="end"&&clip.kind!=="image"?Math.min(value,clip.duration):value;
+  const adjusted=key==="end"&&clip.kind!=="image"?Math.min(value,clip.duration):value;
+  if(clip[key]===adjusted)return;
+  checkpoint();clip[key]=adjusted;
   changedClips(offset+Math.max(0,Math.min(clipLength(clip)-.001,(source-clip.start)/clip.speed)));
  };
 }
@@ -961,17 +974,17 @@ $("#clipSplit").onclick=()=>{
  const clip=clips[clipIndex];if(!clip||recording)return;
  const t=projectTime(),point=clip.start+(t-clipOffset(clip))*clip.speed;
  if(point<=clip.start+.1||point>=clip.end-.1){$("#vmsg").textContent="Move the playhead inside the selected clip before splitting.";return}
- const next={...clip,start:point,fade:"cut"};clip.end=point;
+ checkpoint();const next={...clip,start:point,fade:"cut"};clip.end=point;
  clips.splice(++clipIndex,0,next);changedClips(t);
 };
 $("#clipRemove").onclick=()=>{
  if(recording||!clips[clipIndex])return;
- clips.splice(clipIndex,1);clipIndex=Math.max(0,Math.min(clipIndex,clips.length-1));changedClips();
+ checkpoint();clips.splice(clipIndex,1);clipIndex=Math.max(0,Math.min(clipIndex,clips.length-1));changedClips();
 };
 for(const [id,step] of [["clipEarlier",-1],["clipLater",1]]){
  $("#"+id).onclick=()=>{
   const other=clipIndex+step;if(recording||!clips[other]||!clips[clipIndex])return;
-  [clips[clipIndex],clips[other]]=[clips[other],clips[clipIndex]];clipIndex=other;changedClips();
+  checkpoint();[clips[clipIndex],clips[other]]=[clips[other],clips[clipIndex]];clipIndex=other;changedClips();
  };
 }
 
@@ -1188,6 +1201,9 @@ function previewFrame(){
   applyOriginalMute();
   render(context,time,previewPhoto||video,true,sourceClip);
  }
+ if(cropClip&&cropFrame&&sourceClip===cropClip){
+  timelineMonitor.drawImage(context.canvas,0,0,144,256);
+ }
  syncAudioPreview(time);
  syncClock(time);
  const mark=$("#mk"),duration=projectLength();
@@ -1205,16 +1221,25 @@ const editFor=seg=>edits[seg.key]||{
 };
 const selected=()=>PL.segs?.find(seg=>seg.key===activeScene);
 const invalidate=()=>{$("#ok").checked=false;gate()};
+function timelineSnapshot(){
+ return {
+  clips:clips.map(item=>({...item})),audio:audioItems.map(item=>({...item,starting:false})),
+  captions:captions.map(item=>({...item})),edits:copy(edits),time:projectTime(),
+  clipIndex,audioIndex,captionIndex,activeScene,
+  mute:$("#muteOriginal").checked,volume:$("#volume").value
+ };
+}
 function checkpoint(){
- undoStack.push(copy(edits));
+ undoStack.push(timelineSnapshot());
  if(undoStack.length>60)undoStack.shift();
  redoStack.length=0;
- invalidate();
+ invalidate();syncPosition();
 }
 function syncPosition(){
  $("#undo").disabled=recording||!undoStack.length;
  $("#redo").disabled=recording||!redoStack.length;
- $("#phoneUndo").disabled=$("#undo").disabled;
+ $("#phoneUndo").disabled=$("#desktopUndo").disabled=$("#undo").disabled;
+ $("#desktopRedo").disabled=$("#redo").disabled;
 }
 function syncEditor(){
  const seek=$("#seek"),scenes=PL.segs||[];
@@ -1269,7 +1294,17 @@ window.addEventListener("pointercancel",()=>{if(scrubPointer)releaseScrub()});
 $("#backFrame").onclick=()=>{stopPreview();seekTo(projectTime()-1/30)};
 $("#nextFrame").onclick=()=>{stopPreview();seekTo(projectTime()+1/30)};
 $("#scene").onchange=e=>selectScene(PL.segs.find(seg=>seg.key===e.target.value));
+let originalVolumeBefore;
+$("#volume").onpointerdown=()=>{originalVolumeBefore=$("#volume").value};
+$("#volume").onfocus=()=>{originalVolumeBefore=$("#volume").value};
 $("#volume").oninput=()=>{applyOriginalMute();invalidate()};
+$("#volume").onchange=()=>{
+ const current=$("#volume").value;
+ if(originalVolumeBefore!==undefined&&originalVolumeBefore!==current){
+  $("#volume").value=originalVolumeBefore;checkpoint();$("#volume").value=current;
+ }
+ originalVolumeBefore=current;applyOriginalMute();
+};
 for(const [id,key] of [["emoji","symbol"],["highlight","shape"]]){
  $("#"+id).onchange=e=>{
   const seg=selected();
@@ -1322,10 +1357,18 @@ for(const [id,apply] of [
 }
 function restore(from,to){
  if(recording||!from.length)return;
- to.push(copy(edits));edits=from.pop();refresh();
+ to.push(timelineSnapshot());
+ const state=from.pop();stopPreview();closeCrop();
+ clips.splice(0,clips.length,...state.clips);
+ audioItems.splice(0,audioItems.length,...state.audio);
+ captions.splice(0,captions.length,...state.captions);
+ ({edits,clipIndex,audioIndex,captionIndex,activeScene}=state);
+ $("#muteOriginal").checked=state.mute;$("#volume").value=state.volume;
+ changedClips(state.time);applyOriginalMute();
+ $("#vmsg").textContent=clips.length?"Timeline updated.":"No media on the timeline.";
 }
-$("#undo").onclick=()=>restore(undoStack,redoStack);
-$("#redo").onclick=()=>restore(redoStack,undoStack);
+$("#undo").onclick=$("#desktopUndo").onclick=()=>restore(undoStack,redoStack);
+$("#redo").onclick=$("#desktopRedo").onclick=()=>restore(redoStack,undoStack);
 const deleteDock=$("#deleteDock"),deleteHint=$("#deleteHint"),deleteConfirm=$("#deleteConfirm"),deleteCancel=$("#deleteCancel");
 let deleteAction;
 const overlayNames={text:"scene text",emoji:"emoji",highlight:"highlight"};
@@ -1528,14 +1571,14 @@ function drawTimedTrack(id,items,select){
    captionIndex=found;$("#captionRemove").click();
   },delta=>{
    const span=item.end-item.start,start=moveTimedStart(item.start,span,delta,track);
-   item.start=start;item.end=start+span;syncCaptions();invalidate();
+   if(start!==item.start){checkpoint();item.start=start;item.end=start+span;syncCaptions()}
   });
   if(id==="audioTrack"&&item.preview)bindTrackDelete(button,"audio layer",()=>{
    const found=audioItems.indexOf(item);if(found<0)return;
    audioIndex=found;$("#audioRemove").click();
   },delta=>{
-   item.start=moveTimedStart(item.start,.03,delta,track);
-   syncAudio();invalidate();
+   const start=moveTimedStart(item.start,.03,delta,track);
+   if(start!==item.start){checkpoint();item.start=start;syncAudio()}
   });
   if(id==="emojiTrack"&&item.scene)bindTrackDelete(button,"emoji",()=>deleteSceneOverlay(item.scene,"emoji"),delta=>moveSceneInTime(item.scene,delta,track));
   track.append(button);
@@ -1575,17 +1618,22 @@ function newCaption(){
 }
 $("#captionAdd").onclick=()=>{
  if(!projectLength()||recording)return;
- if(!captions[captionIndex]||captions[captionIndex].text.trim())newCaption();
+ if(!captions[captionIndex]||captions[captionIndex].text.trim()){checkpoint();newCaption()}
  syncCaptions();$("#captionText").focus();invalidate();
 };
+let captionTyping=false;
 function saveCaptionText(){
  if(!projectLength()||recording)return;
  const value=$("#captionText").value;
- const caption=captions[captionIndex]||(value.trim()?newCaption():null);
- if(!caption||caption.text===value)return;
+ let caption=captions[captionIndex];
+ if(caption?.text===value||(!caption&&!value.trim()))return;
+ if(!captionTyping){checkpoint();captionTyping=true}
+ if(!caption)caption=newCaption();
  caption.text=value;syncCaptions({keepText:true});invalidate();
 }
-$("#captionText").oninput=$("#captionText").onchange=saveCaptionText;
+$("#captionText").oninput=saveCaptionText;
+$("#captionText").onchange=()=>{saveCaptionText();captionTyping=false};
+$("#captionText").onblur=()=>{captionTyping=false};
 $("#captionMenu").onchange=e=>{
  captionIndex=+e.target.value;syncCaptions();
  const caption=captions[captionIndex];if(caption)seekTo(caption.start);
@@ -1601,17 +1649,23 @@ for(const [id,key] of Object.entries(captionControls)){
   if(key==="size"&&(!Number.isFinite(value)||value<28||value>120)){
    $("#captionStatus").textContent="Choose a size from 28 to 120.";syncCaptions();return;
   }
+  if(caption[key]!==value)checkpoint();
   $("#captionStatus").textContent="";captions[captionIndex]=next;syncCaptions();invalidate();
  };
 }
 $("#captionRemove").onclick=()=>{
  if(!captions[captionIndex]||recording)return;
- captions.splice(captionIndex,1);captionIndex=Math.max(0,captionIndex-1);syncCaptions();invalidate();
+ checkpoint();captions.splice(captionIndex,1);captionIndex=Math.max(0,captionIndex-1);syncCaptions();invalidate();
 };
+let changingCaptionY=false;
 $("#captionY").oninput=e=>{
  const caption=captions[captionIndex];if(!caption||recording)return;
+ if(!changingCaptionY){checkpoint();changingCaptionY=true}
  caption.y=e.target.valueAsNumber;invalidate();
 };
+const captionYChange=$("#captionY").onchange;
+$("#captionY").onchange=e=>{changingCaptionY=false;captionYChange(e)};
+$("#captionY").onblur=()=>{changingCaptionY=false};
 function drawCaptions(c,time){
  const active=captions.filter(item=>item.text.trim()&&time>=item.start&&time<item.end);
  c.save();c.textAlign="center";c.textBaseline="middle";
@@ -1656,7 +1710,7 @@ function syncAudio(){
 }
 async function addAudio(file){
  const asset=await readAsset(file,"audio"),preview=new Audio(asset.url);
- audioItems.push({...asset,start:Math.min(Math.max(0,projectLength()-.1),projectTime()),gain:70,preview});
+ checkpoint();audioItems.push({...asset,start:Math.min(Math.max(0,projectLength()-.1),projectTime()),gain:70,preview});
  audioIndex=audioItems.length-1;syncAudio();invalidate();
 }
 $("#audioFile").onchange=async e=>{
@@ -1711,7 +1765,7 @@ $("#addEffect").onclick=async()=>{
 $("#audioMenu").onchange=e=>{audioIndex=+e.target.value;syncAudio()};
 $("#audioRemove").onclick=()=>{
  const item=audioItems[audioIndex];if(!item||recording)return;
- item.preview.pause();audioItems.splice(audioIndex,1);audioIndex=Math.max(0,audioIndex-1);syncAudio();invalidate();
+ checkpoint();item.preview.pause();audioItems.splice(audioIndex,1);audioIndex=Math.max(0,audioIndex-1);syncAudio();invalidate();
 };
 for(const [id,key] of [["audioAt","start"],["audioGain","gain"],["audioFadeIn","fadeIn"],["audioFadeOut","fadeOut"]]){
  $("#"+id).onchange=e=>{
@@ -1720,7 +1774,9 @@ for(const [id,key] of [["audioAt","start"],["audioGain","gain"],["audioFadeIn","
   if(!Number.isFinite(number)||number<0||(key==="start"&&number>=projectLength())){
    $("#audioStatus").textContent="Choose a start time inside the video.";syncAudio();return;
   }
-  item[key]=key==="fadeIn"||key==="fadeOut"?Math.min(number,30):number;$("#audioStatus").textContent="";syncAudio();invalidate();
+  const value=key==="fadeIn"||key==="fadeOut"?Math.min(number,30):number;
+  if((item[key]??0)!==value)checkpoint();
+  item[key]=value;$("#audioStatus").textContent="";syncAudio();invalidate();
  };
 }
 $("#recordVoice").onclick=async()=>{
@@ -1739,7 +1795,7 @@ $("#recordVoice").onclick=async()=>{
     const type=recorder.mimeType||"audio/webm";
     const file=new File(chunks,"Voice-over."+(type.includes("mp4")?"m4a":"webm"),{type});
     const url=URL.createObjectURL(file),preview=new Audio(url);
-    mediaUrls.add(url);audioItems.push({file,url,preview,start,gain:100,name:"Voice-over",duration:Infinity});
+    mediaUrls.add(url);checkpoint();audioItems.push({file,url,preview,start,gain:100,name:"Voice-over",duration:Infinity});
     audioIndex=audioItems.length-1;syncAudio();invalidate();$("#audioStatus").textContent="Voice-over added.";
    }catch(error){$("#audioStatus").textContent=error.message}
   };
@@ -1994,7 +2050,7 @@ async function decodeBackup(file){
    fade:["cut","black","white","slide"].includes(item.fade)?item.fade:"cut",
    gain:validNumber(item.gain,0,100,"clip volume"),brightness:validNumber(item.brightness??100,0,250,"brightness"),
    contrast:validNumber(item.contrast??100,0,250,"contrast"),saturation:validNumber(item.saturation??100,0,300,"saturation"),
-   flip:item.flip===1?1:0,framing:item.framing==="fit"?"fit":"fill",crop:normalizeCrop(item.crop),muted:item.muted===true
+   flip:item.flip===1?1:0,framing:item.framing==="fit"?"fit":"fill",crop:normalizeCrop(item.crop),cropLocked:item.cropLocked===true,muted:item.muted===true
   };
  });
  const audio=validList(manifest.audio,"audio").map(item=>{
@@ -2298,9 +2354,8 @@ function localPromptResult(entry,index,text){
  }
  if(index===8)return {body:ctas.join("\n"),kind:"ctaBank"};
  if(index===9){
-  const opener=val("hook")||"Thinking about "+product+"?";
-  const tags=generateProductTags(currentHashtagProduct(),$("#hashtagTopic").value.trim()).join(" ");
-  return {body:opener+"\n"+(facts[0]?"From the listing: "+facts[0]+". ":"")+"Check the product page and reviews before ordering.\n"+DISC+" #ad"+(tags?"\n"+tags:"")};
+  const name=currentHashtagProduct();
+  return {body:buildPostText(name,generateProductTags(name,$("#hashtagTopic").value.trim()))};
  }
  if(index===13){
   const brand=context.brand||"My brand",slug=brand.toLowerCase().replace(/[^a-z0-9]/g,"")||"mybrand";
@@ -2657,10 +2712,19 @@ function generateProductTags(product,topic=""){
   seen.add(key);return ["#"+tag];
  }).slice(0,5);
 }
+function buildPostText(product,tags){
+ const {facts}=currentPromptContext();
+ const opener=val("hook")||(product?"Thinking about "+product+"?":"Take a closer look.");
+ const detail=facts[0]?"From the listing: "+facts[0].replace(/[.!?]+$/,"")+".":"";
+ const cta=val("cta")||"Check the product page and reviews before ordering.";
+ return [opener,detail,cta,DISC+" #ad",tags.join(" ")].filter(Boolean).join("\n");
+}
 function refreshHashtags(){
  const product=currentHashtagProduct(),topic=$("#hashtagTopic").value.trim(),platform=currentSeoPlatform();
  const tags=generateProductTags(product,topic);
  $("#hashtagOutput").value=tags.join(" ");
+ $("#postOutput").value=tags.length?buildPostText(product,tags):"";
+ $("#copyPost").disabled=!tags.length;
  $("#hashtagCopy").disabled=!tags.length;
  $("#hashtagStatus").textContent=tags.length?"Five suggested "+platform.label+" tags for "+product+".":"Enter a product name to generate five hashtags.";
  $("#hashtagResearch").hidden=!tags.length;
@@ -2681,9 +2745,15 @@ $("#hashtagProduct").oninput=$("#hashtagTopic").oninput=refreshHashtags;
 $("#hashtagPlatform").onchange=refreshHashtags;
 $("#hashtagCopy").onclick=()=>copyPromptText($("#hashtagOutput").value,$("#hashtagOutput"),$("#hashtagStatus"));
 $("#keywordCopy").onclick=()=>copyPromptText($("#storeKeywords").value,$("#storeKeywords"),$("#hashtagStatus"));
+$("#copyPost").onclick=()=>{
+ refreshHashtags();
+ const output=$("#postOutput");
+ copyPromptText(output.value,output,$("#hashtagStatus"));
+};
 
 
 const cropCanvas=$("#cropCanvas"),cropContext=cropCanvas.getContext("2d");
+const timelineMonitor=$("#cropMonitor").getContext("2d");
 const fullCrop={x:0,y:0,w:1,h:1};
 let cropClip=null,cropDrag=null,cropFrame=null;
 function normalizeCrop(raw){
@@ -2734,6 +2804,7 @@ async function openCrop(){
   cropFrame=document.createElement("canvas");
   cropFrame.width=cropCanvas.width=Math.round(size.width*scale);
   cropFrame.height=cropCanvas.height=Math.round(size.height*scale);
+  $("#cropLock").checked=!!clip.cropLocked;
   cropFrame.getContext("2d").drawImage(source,0,0,cropFrame.width,cropFrame.height);
   $("#cropStatus").textContent="Drag a corner to resize or drag inside the box to move it.";
   drawCropEditor();cropCanvas.scrollIntoView({block:"nearest"});
@@ -2744,9 +2815,17 @@ function cropPoint(event){
  const rect=cropCanvas.getBoundingClientRect();
  return {x:cl((event.clientX-rect.left)/rect.width),y:cl((event.clientY-rect.top)/rect.height),width:rect.width,height:rect.height};
 }
+function cropRatio(){return 9*cropCanvas.height/(16*cropCanvas.width)}
+function lockCropBox(box){
+ const ratio=cropRatio(),w=Math.min(box.w,box.h*ratio),h=w/ratio;
+ return {x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h};
+}
 function setClipCrop(crop){
  if(!cropClip)return;
- cropClip.crop=normalizeCrop(crop);
+ const next=normalizeCrop(crop),old=cropClip.crop;
+ if(JSON.stringify(old||null)===JSON.stringify(next))return;
+ if(cropDrag&&!cropDrag.started){checkpoint();cropDrag.started=true}
+ cropClip.crop=next;
  invalidate();drawCropEditor();
 }
 cropCanvas.onpointerdown=event=>{
@@ -2766,12 +2845,27 @@ cropCanvas.onpointermove=event=>{
   setClipCrop({x:Math.max(0,Math.min(1-box.w,box.x+current.x-point.x)),y:Math.max(0,Math.min(1-box.h,box.y+current.y-point.y)),w:box.w,h:box.h});
   return;
  }
- const [x,y]=anchor,w=Math.abs(x-current.x),h=Math.abs(y-current.y);
- if(w>=.03&&h>=.03)setClipCrop({x:Math.min(x,current.x),y:Math.min(y,current.y),w,h});
+ const [x,y]=anchor,sx=current.x<x?-1:1,sy=current.y<y?-1:1;
+ let w=Math.abs(x-current.x),h=Math.abs(y-current.y);
+ if(cropClip.cropLocked){
+  const ratio=cropRatio(),maxW=sx>0?1-x:x,maxH=sy>0?1-y:y;
+  w=Math.min(Math.max(w,h*ratio),maxW,maxH*ratio);h=w/ratio;
+ }
+ if(w>=.03&&h>=.03)setClipCrop({x:sx<0?x-w:x,y:sy<0?y-h:y,w,h});
 };
 cropCanvas.onpointerup=cropCanvas.onpointercancel=cropCanvas.onlostpointercapture=()=>{cropDrag=null};
 $("#clipCrop").onclick=openCrop;
-$("#cropReset").onclick=()=>setClipCrop(null);
+$("#cropReset").onclick=()=>{
+ if(!cropClip||(!cropClip.crop&&!cropClip.cropLocked))return;
+ checkpoint();cropClip.cropLocked=false;$("#cropLock").checked=false;setClipCrop(null);
+};
+$("#cropLock").onchange=e=>{
+ if(!cropClip||!cropFrame)return;
+ const locked=e.target.checked;
+ if(locked===!!cropClip.cropLocked)return;
+ checkpoint();cropClip.cropLocked=locked;
+ if(locked)setClipCrop(lockCropBox(cropClip.crop||fullCrop));
+};
 $("#cropDone").onclick=closeCrop;
 function originalGain(clip){
  return $("#muteOriginal").checked||clip?.muted?0:Number($("#volume").value)*(clip?.gain??100)/10000;
@@ -2788,9 +2882,12 @@ function syncClipMute(clip){
 }
 $("#clipMute").onclick=()=>{
  const clip=clips[clipIndex];if(!clip||recording)return;
- clip.muted=!clip.muted;syncClipMute(clip);applyOriginalMute();invalidate();
+ checkpoint();clip.muted=!clip.muted;syncClipMute(clip);applyOriginalMute();invalidate();
 };
-$("#muteOriginal").onchange=()=>{applyOriginalMute();invalidate()};
+$("#muteOriginal").onchange=()=>{
+ const control=$("#muteOriginal"),checked=control.checked;
+ control.checked=!checked;checkpoint();control.checked=checked;applyOriginalMute();
+};
 
 showWorkflow("recipeStep",{scroll:false});syncPhoneMode();syncPhoneBrand();
 const ideaList=$("#ideaList");
