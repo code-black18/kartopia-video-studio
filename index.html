@@ -83,6 +83,10 @@ button.alt[hidden]{display:none}
 [data-theme="day"] .err{background:#ffe1e6;color:#6a182a}
 [data-theme="day"] button:disabled,[data-theme="day"] button.alt:disabled{background:#eae3f2;color:#61566d}
 [data-theme="day"] .editor input[type=range]{accent-color:#5932a3}
+#deleteHighlight{display:block;width:min(100%,320px);min-height:44px;margin:0 auto 10px;border:2px dashed #e19ab2;background:transparent;color:inherit}
+#deleteHighlight:disabled{opacity:.7}
+#deleteHighlight.drop-ready{border-style:solid;background:#a01843;color:#fff}
+#deleteHighlight.drop-hover{background:#77102f;color:#fff;outline:3px solid #f7b6c9}
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v3 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
 <div class="view-control"><label for="theme">View</label>
@@ -127,6 +131,7 @@ button.alt[hidden]{display:none}
 <section id="studio"><h2><b>4</b>Edit and approve</h2>
 <div class="editor"><div>
 <canvas id="pc" width="1080" height="1920"></canvas>
+<button type="button" id="deleteHighlight" disabled>Delete highlight · or drag here</button>
 <div class="row" style="justify-content:center"><button id="play" type="button">▶ Play preview</button></div>
 <label for="seek">Timeline <output id="time">0:00.0 / 0:00.0</output></label>
 <input type="range" id="seek" min="0" max="0" step="any" value="0" disabled>
@@ -142,7 +147,6 @@ button.alt[hidden]{display:none}
 <div class="controls" id="highlightStyle" hidden>
 <label>Highlight color <input id="highlightColor" type="color"></label>
 <label>Highlight rotation <input id="highlightRotation" type="range" min="-180" max="180" value="0"></label>
-<button type="button" id="deleteHighlight" class="alt">Delete highlight</button>
 </div>
 <label for="emoji">Emoji</label><input id="emoji" type="text" maxlength="24" placeholder="🔥">
 </fieldset>
@@ -534,17 +538,22 @@ for(const [id,key] of [["emoji","symbol"],["highlight","shape"]]){
   selectScene(seg);
  };
 }
-$("#deleteHighlight").onclick=()=>{
- const seg=selected();
- if(recording||!seg||!editFor(seg).shape)return;
- checkpoint();
+function removeHighlight(seg){
  const edit=editFor(seg);
  edit.shape="";
  edits[seg.key]=edit;
  $("#target").value="text";
- selectScene(seg);
+ syncEditor();
+}
+const highlightTrash=$("#deleteHighlight");
+highlightTrash.onclick=()=>{
+ const seg=selected();
+ if(recording||!seg||!editFor(seg).shape)return;
+ checkpoint();
+ removeHighlight(seg);
  $("#highlight").focus();
 };
+
 for(const [id,apply] of [
  ["highlightColor",(edit,value)=>{edit.color=value}],
  ["highlightRotation",(edit,value)=>{edit.highlight.rotation=Number(value)}]
@@ -600,6 +609,16 @@ $("#resetScene").onclick=()=>{
  checkpoint();delete edits[activeScene];refresh();
 };
 let drag;
+function overTrash(event){
+ const bounds=highlightTrash.getBoundingClientRect();
+ return event.clientX>=bounds.left&&event.clientX<=bounds.right&&
+  event.clientY>=bounds.top&&event.clientY<=bounds.bottom;
+}
+function clearDrag(){
+ drag=null;
+ highlightTrash.classList.remove("drop-ready","drop-hover");
+ highlightTrash.textContent="Delete highlight · or drag here";
+}
 const preview=$("#pc");
 preview.onpointerdown=e=>{
  if(recording||!PL.segs||!e.isPrimary||e.button!==0)return;
@@ -627,13 +646,29 @@ preview.onpointermove=e=>{
  if(!drag.started){
   if(Math.hypot(dx,dy)<3)return;
   checkpoint();drag.started=true;
+  if(drag.target==="highlight"){
+   highlightTrash.classList.add("drop-ready");
+   highlightTrash.textContent="Drop here to delete highlight";
+  }
+ }
+ if(drag.target==="highlight"){
+  const hovering=overTrash(e);
+  highlightTrash.classList.toggle("drop-hover",hovering);
+  if(hovering)return;
  }
  const edit=editFor(drag.seg);
  edit[drag.target].x=cl(drag.x/100+dx/preview.clientWidth)*100;
  edit[drag.target].y=cl(drag.y/100+dy/preview.clientHeight)*100;
  edits[drag.seg.key]=edit;syncPosition();
 };
-preview.onlostpointercapture=()=>{drag=null};
+preview.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ if(drag.started&&drag.target==="highlight"&&overTrash(e)){
+  removeHighlight(drag.seg);
+ }
+ clearDrag();
+};
+preview.onpointercancel=preview.onlostpointercapture=clearDrag;
 function drawDecorations(c,edit,showHighlight=true){
  if(showHighlight&&edit.shape){
   const p=edit.highlight;
