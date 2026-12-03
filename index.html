@@ -172,7 +172,6 @@ button.alt[hidden]{display:none}
  .mobile-inspector-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-10px;z-index:2;background:var(--phone-panel);border-bottom:1px solid var(--phone-line);padding:3px 0}
  .mobile-inspector-head button{padding:5px 10px;min-height:44px}
  .mobile-inspector .tool-tabs{display:none}
- .mobile-inspector [data-tool-group][hidden]{display:none!important}
  .mobile-inspector input:not([type=radio]),.mobile-inspector select,.mobile-inspector button{font-size:16px;min-height:44px}
  .mobile-inspector .controls>label{min-width:0;overflow-wrap:anywhere}
  #projectSetup .phone-setup-actions{display:flex;gap:6px;margin:0 0 10px}
@@ -188,8 +187,6 @@ button.alt[hidden]{display:none}
  #studio{display:flex;flex-direction:column;min-height:calc(100svh - 62px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
  .mobile-toolbar{margin-top:auto}
  .seek-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .mobile-inspector[data-phone-settings] .tool-panel{display:none}
- .mobile-inspector:not([data-phone-settings]) .mode-control{display:none}
 }
 
 #deleteDock{position:fixed;left:0;right:0;bottom:0;z-index:100;padding:13px max(14px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));min-height:95px;display:grid;align-content:center;justify-items:center;gap:8px;background:#5b1430;color:white;border-top:2px dashed #ffc2d3;text-align:center;box-shadow:0 -7px 30px #0006;pointer-events:none}
@@ -208,6 +205,17 @@ button.alt[hidden]{display:none}
  .mobile-header strong{font-size:13px}
  #phoneIdeas{font-size:12px}
  #projectSetup #ideaFacts{font-size:16px}
+}
+#clipOrder[hidden],.emoji-lane.is-empty{display:none!important}
+.tool-panel details:not([open]) > :not(summary){display:none!important}
+.tool-panel details{margin:10px 0;padding:8px 10px;border:1px solid var(--muted);border-radius:8px}
+.tool-panel details summary{cursor:pointer;font-weight:600;min-height:38px;display:list-item;align-content:center}
+.tool-tabs{flex-wrap:nowrap;gap:4px}.tool-tabs button{flex:1;min-width:0;padding-inline:5px;white-space:nowrap}
+#studio:not(.advanced) #backFrame,#studio:not(.advanced) #nextFrame{display:none}
+@media(max-width:680px){
+ .mobile-toolbar{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .mobile-toolbar button{display:block;font-size:13px;font-weight:700;white-space:nowrap;min-height:48px;border:1px solid var(--phone-line)}
+ .mobile-toolbar button[aria-expanded=true]{border-color:var(--phone-accent)}
 }
 </style></head><body>
 <header><h1>Kartopia PH Video Studio · v4 Beta</h1><p>Make short product videos for affiliate selling. Media stays on your device. Video upload and export are beta features.</p>
@@ -289,14 +297,10 @@ button.alt[hidden]{display:none}
 <div class="editor"><div class="preview-column">
 <div class="phone-preview-actions" aria-label="Preview tools">
  <button type="button" id="phoneUndo" aria-label="Undo scene edit" disabled>↶</button>
- <button type="button" id="phoneRedo" aria-label="Redo scene edit" disabled>↷</button>
- <button type="button" id="phoneGuides" aria-label="Toggle safe-area guides" aria-pressed="false">⌗</button>
- <button type="button" id="phoneSettings" aria-label="Open editor settings">⚙</button>
  <button type="button" id="phoneIdeas">Ideas</button>
 </div>
 <div class="preview-frame"><canvas id="pc" width="1080" height="1920"></canvas>
 <button type="button" id="phoneAddClip" class="mobile-only">＋ Add clips</button></div>
-<button type="button" id="deleteHighlight" disabled>Delete highlight</button>
 <div class="playback row">
  <button id="backFrame" type="button" aria-label="Back one frame at 30 fps">⏮</button>
  <button id="play" type="button" aria-label="Play preview">▶</button>
@@ -316,7 +320,6 @@ button.alt[hidden]{display:none}
 </div><div id="pmsg"></div></div>
 <div class="mobile-inspector" id="phoneInspector">
 <div class="mobile-inspector-head"><strong id="phoneInspectorTitle">Edit</strong><button type="button" id="phoneCloseInspector">Done</button></div>
-<div class="mode-control"><label for="mode">Editing mode</label><select id="mode"><option>Beginner</option><option>Advanced</option></select></div>
 <div class="tool-tabs" role="tablist" aria-label="Editing tools">
 <button type="button" role="tab" id="tabClip" aria-selected="true" aria-controls="panelClip">Clip</button>
 <button type="button" role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Text</button>
@@ -326,22 +329,28 @@ button.alt[hidden]{display:none}
 <div class="tool-panel" id="panelClip" role="tabpanel" aria-labelledby="tabClip">
 <label for="clipMenu">Selected clip</label><select id="clipMenu"></select>
 <div class="controls">
-<div data-tool-group="edit"><label>Trim start (s)<input id="clipIn" type="number" min="0" step=".01"></label></div>
-<div data-tool-group="edit"><label>Trim end (s)<input id="clipOut" type="number" min="0" step=".01"></label></div>
-<div data-tool-group="edit"><label>Speed<select id="clipSpeed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
-<div data-tool-group="effects"><label>Zoom<input id="clipZoom" type="range" min="100" max="230"></label></div>
-<div data-tool-group="effects"><label>Crop X<input id="clipX" type="range" min="0" max="100"></label></div>
-<div data-tool-group="effects"><label>Crop Y<input id="clipY" type="range" min="0" max="100"></label></div>
-<div data-tool-group="effects"><label>Rotate<select id="clipRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label></div>
-<div data-tool-group="effects"><label>Look<select id="clipLook"><option value="none">Original</option><option value="warm">Warm</option><option value="mono">Black and white</option><option value="vivid">Vivid</option></select></label></div>
-<div data-tool-group="effects"><label>Transition in<select id="clipFade"><option value="cut">Cut</option><option value="black">Fade from black</option><option value="white">Fade from white</option><option value="slide">Slide in</option></select></label></div>
-<div data-tool-group="edit"><label>Clip volume<input id="clipGain" type="range" min="0" max="100"></label></div>
-<div data-tool-group="effects"><label>Brightness<input id="clipBright" type="range" min="50" max="150"></label></div>
-<div data-tool-group="effects"><label>Contrast<input id="clipContrast" type="range" min="50" max="150"></label></div>
-<div data-tool-group="effects"><label>Saturation<input id="clipSat" type="range" min="0" max="200"></label></div>
-<div data-tool-group="effects"><label>Mirror<select id="clipFlip"><option value="0">Off</option><option value="1">Horizontal</option></select></label></div>
+<div><label>Trim start (s)<input id="clipIn" type="number" min="0" step=".01"></label></div>
+<div><label>Trim end (s)<input id="clipOut" type="number" min="0" step=".01"></label></div>
+<div><label>Speed<select id="clipSpeed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
+<div><label>Zoom<input id="clipZoom" type="range" min="100" max="230"></label></div>
 </div>
-<div class="project-bar" data-tool-group="edit"><button type="button" id="clipSplit">Split at playhead</button><button type="button" id="clipDuplicate">Duplicate</button><button type="button" id="clipEarlier">Move earlier</button><button type="button" id="clipLater">Move later</button><button type="button" id="clipRemove">Delete clip</button></div>
+<div class="project-bar"><button type="button" id="clipSplit">Split at playhead</button><button type="button" id="clipRemove">Delete clip</button></div>
+<div class="project-bar" id="clipOrder"><button type="button" id="clipEarlier">Move earlier</button><button type="button" id="clipLater">Move later</button></div>
+<details><summary>More clip tools</summary>
+<div class="controls">
+<div><label>Crop X<input id="clipX" type="range" min="0" max="100"></label></div>
+<div><label>Crop Y<input id="clipY" type="range" min="0" max="100"></label></div>
+<div><label>Rotate<select id="clipRotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label></div>
+<div><label>Look<select id="clipLook"><option value="none">Original</option><option value="warm">Warm</option><option value="mono">Black and white</option><option value="vivid">Vivid</option></select></label></div>
+<div><label>Transition in<select id="clipFade"><option value="cut">Cut</option><option value="black">Fade from black</option><option value="white">Fade from white</option><option value="slide">Slide in</option></select></label></div>
+<div><label>Clip volume<input id="clipGain" type="range" min="0" max="100"></label></div>
+<div><label>Brightness<input id="clipBright" type="range" min="50" max="150"></label></div>
+<div><label>Contrast<input id="clipContrast" type="range" min="50" max="150"></label></div>
+<div><label>Saturation<input id="clipSat" type="range" min="0" max="200"></label></div>
+<div><label>Mirror<select id="clipFlip"><option value="0">Off</option><option value="1">Horizontal</option></select></label></div>
+</div>
+<div class="project-bar"><button type="button" id="clipDuplicate">Duplicate</button></div>
+</details>
 </div>
 <div class="tool-panel" id="panelText" role="tabpanel" aria-labelledby="tabText" hidden>
 <button type="button" id="captionAdd">Add caption at playhead</button>
@@ -354,7 +363,7 @@ button.alt[hidden]{display:none}
 <div class="tool-panel" id="panelAudio" role="tabpanel" aria-labelledby="tabAudio" hidden>
 <label for="audioFile">Add music, voice or sound effects</label><input id="audioFile" type="file" accept="audio/*" multiple>
 <button type="button" id="recordVoice">Record voice-over</button>
-<label for="soundEffect">Sound effects</label><div class="row"><select id="soundEffect"><option value="pop">Pop</option><option value="ding">Ding</option><option value="whoosh">Whoosh</option></select><button id="addEffect" type="button">Add sound effect</button></div>
+<details><summary>Sound effects</summary><label for="soundEffect">Choose an effect</label><div class="row"><select id="soundEffect"><option value="pop">Pop</option><option value="ding">Ding</option><option value="whoosh">Whoosh</option></select><button id="addEffect" type="button">Add sound effect</button></div></details>
 <label for="audioMenu">Audio layers</label><select id="audioMenu"></select>
 <div class="controls"><label>Starts at (s)<input id="audioAt" type="number" min="0" step=".01"></label><label>Layer volume<input id="audioGain" type="range" min="0" max="100"></label></div>
 <label>Original audio <input id="volume" type="range" min="0" max="100" value="100"></label>
@@ -363,16 +372,18 @@ button.alt[hidden]{display:none}
 <div class="tool-panel" id="panelOverlay" role="tabpanel" aria-labelledby="tabOverlay" hidden>
 <fieldset><legend>Scene overlays</legend>
 <label for="scene">Scene</label><select id="scene" disabled></select>
-<label for="highlight" data-tool-group="shapes">Product highlight</label>
-<select id="highlight" data-tool-group="shapes" aria-describedby="overlayHint"><option value="">None</option><option value="circle">Circle</option><option value="arrow">Arrow</option></select>
-<p id="overlayHint" data-tool-group="shapes" role="status"></p>
-<div data-tool-group="shapes"><div class="controls" id="highlightStyle" hidden>
+<label for="highlight">Product highlight</label>
+<select id="highlight" aria-describedby="overlayHint"><option value="">None</option><option value="circle">Circle</option><option value="arrow">Arrow</option></select>
+<p id="overlayHint" role="status"></p>
+<div><div class="controls" id="highlightStyle" hidden>
 <label>Highlight color <input id="highlightColor" type="color"></label>
 <label>Highlight rotation <input id="highlightRotation" type="range" min="-180" max="180" value="0"></label>
 </div></div>
-<label for="emoji" data-tool-group="emoji">Emoji</label><input id="emoji" data-tool-group="emoji" type="text" maxlength="24" placeholder="🔥">
+<button type="button" id="deleteHighlight" disabled>Delete highlight</button>
+<label for="emoji">Emoji</label><input id="emoji" type="text" maxlength="24" placeholder="🔥">
 </fieldset>
-<label for="target">Drag in preview or adjust with sliders</label>
+<details><summary>Position and scene settings</summary>
+<label for="target">Overlay to position</label>
 <select id="target"><option value="text">Scene text</option><option value="emoji">Emoji</option><option value="highlight">Product highlight</option></select>
 <div class="controls">
 <label>Horizontal position <input id="posX" type="range" min="0" max="100" step="0.1"></label>
@@ -381,19 +392,18 @@ button.alt[hidden]{display:none}
 </div>
 <label class="chk"><input id="guides" type="checkbox">Show safe-area guides in preview</label>
 <div class="row"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="resetScene">Reset scene</button></div>
+<div class="mode-control"><label for="mode">Editing mode</label><select id="mode"><option>Beginner</option><option>Advanced</option></select></div>
 <div class="advanced-only">
 <div class="controls"><label>Start (seconds)<input id="sceneStart" type="number" min="0" step="0.1"></label>
 <label>End (seconds)<input id="sceneEnd" type="number" min="0" step="0.1"></label></div>
 <div id="timingMessage" role="status"></div>
 </div>
-</div></div></div>
+</details></div></div></div>
 <div class="mobile-toolbar" role="group" aria-label="Mobile editor tools">
- <button type="button" data-phone-tool="edit" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">✂</span>Edit</button>
- <button type="button" data-phone-tool="text" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">T</span>Text</button>
- <button type="button" data-phone-tool="emoji" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">☺</span>Emoji</button>
- <button type="button" data-phone-tool="audio" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">♫</span>Audio</button>
- <button type="button" data-phone-tool="effects" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">✦</span>Effects</button>
- <button type="button" data-phone-tool="shapes" aria-controls="phoneInspector" aria-expanded="false"><span aria-hidden="true">○</span>Shapes</button>
+ <button type="button" data-phone-tool="edit" aria-controls="phoneInspector" aria-expanded="false">Clip</button>
+ <button type="button" data-phone-tool="text" aria-controls="phoneInspector" aria-expanded="false">Text</button>
+ <button type="button" data-phone-tool="overlays" aria-controls="phoneInspector" aria-expanded="false">Overlays</button>
+ <button type="button" data-phone-tool="audio" aria-controls="phoneInspector" aria-expanded="false">Audio</button>
 </div>
 <label class="chk" id="previewApproval"><input type="checkbox" id="ok">I watched the preview and every word is true</label></section>
 
@@ -641,6 +651,7 @@ async function readAsset(file,kind){
 function syncClips(){
  $("#phoneAddClip").hidden=clips.length>0||recording;
  const menu=$("#clipMenu"),clip=clips[clipIndex];
+ $("#clipOrder").hidden=clips.length<2;
  menu.replaceChildren(...clips.map((item,index)=>new Option((index+1)+". "+item.name,index)));
  menu.value=clipIndex;
  for(const [id,key] of Object.entries({clipIn:"start",clipOut:"end",clipSpeed:"speed",clipZoom:"zoom",clipX:"x",clipY:"y",clipLook:"look",clipRotation:"rotation",clipFade:"fade",clipGain:"gain",clipBright:"brightness",clipContrast:"contrast",clipSat:"saturation",clipFlip:"flip"})){
@@ -944,7 +955,7 @@ function syncPosition(){
  positionIds.forEach((id,i)=>{$("#"+id).value=position[["x","y","size"][i]]});
  $("#undo").disabled=recording||!undoStack.length;
  $("#redo").disabled=recording||!redoStack.length;
- $("#phoneUndo").disabled=$("#undo").disabled;$("#phoneRedo").disabled=$("#redo").disabled;
+ $("#phoneUndo").disabled=$("#undo").disabled;
 }
 function syncEditor(){
  const seek=$("#seek"),scenes=PL.segs||[];
@@ -1628,10 +1639,8 @@ listPrompts();
 const phoneLayout=matchMedia("(max-width:680px)");
 const phoneInspector=$("#phoneInspector"),phoneTitle=$("#phoneInspectorTitle"),phoneApproval=$("#previewApproval");
 const phoneTools={
- edit:{tab:"Clip",title:"Edit clip"},text:{tab:"Text",title:"Text and captions"},
- emoji:{tab:"Overlay",title:"Emoji",target:"emoji"},audio:{tab:"Audio",title:"Audio"},
- effects:{tab:"Clip",title:"Clip effects"},shapes:{tab:"Overlay",title:"Shapes",target:"highlight"},
- settings:{tab:"Clip",title:"Editor settings"}
+ edit:{tab:"Clip",title:"Clip"},text:{tab:"Text",title:"Text"},
+ overlays:{tab:"Overlay",title:"Overlays"},audio:{tab:"Audio",title:"Audio"}
 };
 let phoneTool="",lastPhoneButton;
 function syncPhoneBrand(){
@@ -1643,7 +1652,6 @@ function syncPhoneBrand(){
 }
 function closePhoneTool(restoreFocus=false){
  phoneInspector.classList.remove("is-open");
- phoneInspector.removeAttribute("data-phone-settings");
  for(const button of document.querySelectorAll("[data-phone-tool]"))button.setAttribute("aria-expanded","false");
  phoneTool="";
  if(restoreFocus)lastPhoneButton?.focus({preventScroll:true});
@@ -1656,10 +1664,7 @@ function openPhoneTool(tool,button){
  lastPhoneButton=button||document.querySelector('[data-phone-tool="'+tool+'"]');
  phoneTool=tool;phoneTitle.textContent=item.title;
  $("#tab"+item.tab).click();
- phoneInspector.toggleAttribute("data-phone-settings",tool==="settings");
- for(const control of phoneInspector.querySelectorAll("[data-tool-group]"))control.hidden=control.dataset.toolGroup!==tool;
  for(const tab of document.querySelectorAll("[data-phone-tool]"))tab.setAttribute("aria-expanded",String(tab.dataset.phoneTool===tool));
- if(item.target){$("#target").value=item.target;syncPosition()}
  phoneInspector.classList.add("is-open");
  phoneInspector.scrollTop=0;
  if(button)$("#phoneCloseInspector").focus({preventScroll:true});
@@ -1675,7 +1680,6 @@ function showPhoneSetup(show){
 }
 function syncPhoneMode(){
  closePhoneTool();
- for(const control of phoneInspector.querySelectorAll("[data-tool-group]"))control.hidden=false;
  if(phoneLayout.matches)$("#phoneApproval").append(phoneApproval);
  else{
   $("#studio").append(phoneApproval);
@@ -1700,13 +1704,6 @@ $("#phoneAddClip").onclick=()=>{
  $("#vf").click();
 };
 $("#phoneUndo").onclick=()=>$("#undo").click();
-$("#phoneRedo").onclick=()=>$("#redo").click();
-$("#phoneGuides").onclick=()=>$("#guides").click();
-$("#guides").addEventListener("change",()=>syncPhoneGuides());
-function syncPhoneGuides(){
- $("#phoneGuides").setAttribute("aria-pressed",String($("#guides").checked));
-}
-$("#phoneSettings").onclick=e=>openPhoneTool("settings",e.currentTarget);
 $("#phoneCloseInspector").onclick=()=>closePhoneTool(true);
 for(const button of document.querySelectorAll("[data-phone-tool]")){
  button.onclick=()=>openPhoneTool(button.dataset.phoneTool,button);
@@ -1739,8 +1736,8 @@ function syncPhoneTimeline(){
   const symbol=editFor(seg).symbol;
   return symbol?[{text:symbol,start:seg.a,end:seg.b,scene:seg}]:[];
  });
- drawTimedTrack("emojiTrack",emoji,index=>{openPhoneTool("emoji");selectScene(emoji[index].scene)});
- syncPhoneGuides();
+ $("#emojiTrack").closest(".emoji-lane").classList.toggle("is-empty",!emoji.length);
+ drawTimedTrack("emojiTrack",emoji,index=>{openPhoneTool("overlays");selectScene(emoji[index].scene);$("#target").value="emoji";syncPosition()});
 }
 function syncPhonePlayhead(time,duration){
  if(!phoneLayout.matches)return;
